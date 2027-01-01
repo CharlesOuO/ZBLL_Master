@@ -10,10 +10,10 @@ const c = CASES[0];
 const first = c.algorithms[0];
 
 describe('library', () => {
-  it('starts with U, or the sets used before', () => {
-    expect(createLibrary(null).profiles['OH-left'].selected).toHaveLength(72);
+  it('starts with nothing, or the sets used before', () => {
+    expect(createLibrary(null).profiles['OH-left'].selected).toEqual([]);
     expect(createLibrary(null, ['U', 'H']).profiles['2H-right'].selected).toHaveLength(112);
-    expect(createLibrary(null, []).profiles['OH-left'].selected).toHaveLength(72);
+    expect(createLibrary(null, []).profiles['OH-left'].selected).toEqual([]);
   });
 
   it('keeps an empty selection empty after reloading', () => {
@@ -22,7 +22,7 @@ describe('library', () => {
   });
 
   it('keeps profiles apart', () => {
-    let lib = setPreference(createLibrary(null), 'OH-left', c.id, { notes: 'x', main: c.algorithms[1] });
+    let lib = setPreference(createLibrary(null, ['U']), 'OH-left', c.id, { notes: 'x', main: c.algorithms[1] });
     lib = setSelected(lib, 'OH-left', [c], false);
     expect(mainAlgorithm(lib, 'OH-left', c)).toBe(c.algorithms[1]);
     expect(mainAlgorithm(lib, '2H-left', c)).toBe(first);

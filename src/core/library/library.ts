@@ -1,4 +1,4 @@
-import { CASES, caseSolvedBy, SETS, type SetName, type ZbllCase } from '../cube/cases';
+import { CASES, caseSolvedBy, type SetName, type ZbllCase } from '../cube/cases';
 import { mirroredAlgorithms } from '../cube/mirror';
 import { parseAlgorithm, withoutSetup } from '../cube/notation';
 import { oppositeCase, reverseText } from '../cube/opposite';
@@ -29,10 +29,9 @@ export interface Library {
 export const PROFILE_IDS: ProfileId[] = ['OH-left', 'OH-right', '2H-left', '2H-right'];
 export const profileId = (mode: SolveMode, hand: Hand): ProfileId => `${mode}-${hand}`;
 
-/** Fills gaps in what was stored. New profiles start with the given sets selected. */
-export function createLibrary(stored: Partial<Library> | null, sets: readonly SetName[] = ['U']): Library {
-  const start = sets.some((s) => SETS.includes(s)) ? sets : ['U'];
-  const selected = CASES.filter((c) => start.includes(c.set)).map((c) => c.id);
+/** Fills gaps in what was stored. New profiles start with the given sets selected, or nothing. */
+export function createLibrary(stored: Partial<Library> | null, sets: readonly SetName[] = []): Library {
+  const selected = CASES.filter((c) => sets.includes(c.set)).map((c) => c.id);
   return {
     custom: stored?.custom ?? {},
     profiles: Object.fromEntries(
