@@ -23,36 +23,37 @@ export function TrainingTab({ solves, stats, profile, settings, onDrill }: Props
   const pool = CASES.filter((c) => selected.has(c.id));
   const review = reviewCases(pool, solves, now);
   const confusion = confusionCases(stats);
-  const noData = `Needs a case with ${MIN_SAMPLES} valid solves with a split.`;
-  const noCases = 'Select some cases in Algorithms first.';
+  const noData = `solve the same case ${MIN_SAMPLES} times with recognition and execution both timed.`;
+  const noCases = 'select the cases you want to practise on the Algorithms page.';
 
-  const modes: { name: string; text: ReactNode; cases: ZbllCase[]; empty: string; smart?: boolean; pictures?: boolean }[] = [
+  const modes: { name: string; text: ReactNode; cases: ZbllCase[]; empty: string; done?: boolean; smart?: boolean; pictures?: boolean }[] = [
     {
       name: 'Smart training',
-      text: 'Your selected cases. The ones you are not familiar with, solve slowly, get wrong or have not seen for a while come up more often.',
+      text: 'All your selected cases, but the weak ones come up more often: not familiar yet, slow, often wrong or not seen for a while.',
       cases: pool,
       empty: noCases,
       smart: true,
     },
     {
       name: 'Review',
-      text: `Selected cases you have not solved for ${REVIEW_DAYS} days or never, longest wait first. Up to 10 at a time.`,
+      text: `Selected cases you have never solved, or not in the last ${REVIEW_DAYS} days. Up to 10 at a time, longest wait first.`,
       cases: review,
-      empty: pool.length ? 'Nothing is due. You solved every selected case this week.' : noCases,
+      empty: pool.length ? `Nothing to review. You solved every selected case in the last ${REVIEW_DAYS} days.` : noCases,
+      done: pool.length > 0,
       pictures: true,
     },
-    { name: 'Slowest recognition', text: 'Up to 5 cases that take you longest to recognise.', cases: slowest(stats, 'recognition').map((s) => s.case), empty: noData, pictures: true },
-    { name: 'Slowest execution', text: 'Up to 5 cases that take you longest to turn.', cases: slowest(stats, 'execution').map((s) => s.case), empty: noData, pictures: true },
+    { name: 'Slowest recognition', text: 'The cases you need the longest to recognise, before your first turn. Up to 5.', cases: slowest(stats, 'recognition').map((s) => s.case), empty: noData, pictures: true },
+    { name: 'Slowest execution', text: 'The cases you need the longest to turn, from first to last move. Up to 5.', cases: slowest(stats, 'execution').map((s) => s.case), empty: noData, pictures: true },
     {
       name: 'Look-alikes',
       text: confusion.seeds.length
         ? `${confusion.seeds.map((c) => c.name).join(' and ')}, mixed with the cases that look most like ${confusion.seeds.length === 1 ? 'it' : 'them'}.`
-        : 'Cases you mix up, together with the ones that look most like them.',
+        : 'Cases you mix up or recognise slowly, together with the ones that look most like them, so you learn to tell them apart.',
       cases: confusion.cases,
-      empty: `Mark a solve as Misrecognised, or collect ${MIN_SAMPLES} solves of a case.`,
+      empty: `after a solve, mark it as Misrecognised if you took it for another case. Or ${noData}`,
       pictures: true,
     },
-    { name: 'All selected', text: 'Every selected case with the same chance. This is what the timer does normally.', cases: pool, empty: noCases },
+    { name: 'All selected', text: 'All your selected cases, each equally likely. The same as using the timer without a drill.', cases: pool, empty: noCases },
   ];
 
   return (
@@ -62,7 +63,8 @@ export function TrainingTab({ solves, stats, profile, settings, onDrill }: Props
           <li key={m.name} className="grid gap-3 border-b border-line py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
             <div className="grid gap-2">
               <h2 className="font-semibold">{m.name}</h2>
-              <p className="max-w-[62ch] text-mut">{m.cases.length ? m.text : m.empty}</p>
+              <p className="max-w-[62ch] text-mut">{m.text}</p>
+              {!m.cases.length && <p className="max-w-[62ch]">{m.done ? m.empty : `To start: ${m.empty}`}</p>}
               {m.pictures && m.cases.length > 0 && (
                 <div className="flex flex-wrap gap-1.5">
                   {m.cases.map((c) => (
