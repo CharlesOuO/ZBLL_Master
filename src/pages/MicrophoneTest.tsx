@@ -324,7 +324,7 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
             </label>
             <select
               id="device"
-              className="min-h-11 w-full rounded-[10px] border border-line bg-bg px-3"
+              className="field"
               value={engine?.deviceId ?? ''}
               disabled={!engine || starting}
               onChange={(e) => void start(e.target.value)}

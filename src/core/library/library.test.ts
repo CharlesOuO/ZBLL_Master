@@ -1,8 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { algorithmFrom, CASES, type Angle } from '../cube/cases';
+import { algorithmFrom, CASES, caseSolvedBy, type Angle } from '../cube/cases';
 import { mirroredAlgorithms } from '../cube/mirror';
+import { parseAlgorithm } from '../cube/notation';
+import { oppositeCase } from '../cube/opposite';
 import type { Solve } from '../solves/solve';
-import { addCustom, algorithmsOf, averages, checkAlgorithm, createLibrary, isFamiliar, recentTimes, setKnownMs, mainAlgorithm, prefersMirrored, removeCustom, setPreference, setSelected } from './library';
+import { addCustom, algorithmsOf, averages, checkAlgorithm, createLibrary, isFamiliar, recentTimes, setKnownMs, mainAlgorithm, prefersMirrored, removeCustom, reversedMain, setMain, setPreference, setSelected } from './library';
 
 const c = CASES[0];
 const first = c.algorithms[0];
@@ -82,5 +84,31 @@ describe('library', () => {
     const all = [s({ recognitionMs: 400, executionMs: 1000 }), s({ recognitionMs: 600, executionMs: 2000 }), s({}), s({ recognitionMs: 9000, status: 'misdetected' }), s({ recognitionMs: 9000, hand: 'right' })];
     expect(averages(all, c.id, 'OH', 'left')).toEqual({ count: 3, recognitionMs: 500, executionMs: 1500 });
     expect(averages([], c.id, 'OH', 'left')).toEqual({ count: 0, recognitionMs: undefined, executionMs: undefined });
+  });
+});
+
+describe('main algorithm of the opposite case', () => {
+  const c = CASES[0];
+  const o = oppositeCase(c);
+
+  it('is the reverse of the chosen one until one is chosen there', () => {
+    let lib = setMain(createLibrary(null), 'OH-left', c, c.algorithms[2]);
+    const back = mainAlgorithm(lib, 'OH-left', o);
+    expect(caseSolvedBy(parseAlgorithm(back)!.turns)).toBe(o);
+    expect(back).toBe(reversedMain(lib, 'OH-left', o));
+    expect(mainAlgorithm(lib, '2H-left', o)).toBe(o.algorithms[0]);
+    lib = setMain(lib, 'OH-left', o, o.algorithms[1]);
+    expect(mainAlgorithm(lib, 'OH-left', o)).toBe(o.algorithms[1]);
+    expect(mainAlgorithm(lib, 'OH-left', c)).toBe(c.algorithms[2]);
+  });
+
+  it('keeps a reversed algorithm that was chosen', () => {
+    for (const a of c.algorithms) {
+      let lib = setMain(createLibrary(null), 'OH-left', c, a);
+      const back = mainAlgorithm(lib, 'OH-left', o);
+      lib = setMain(setMain(lib, 'OH-left', o, back), 'OH-left', c, c.algorithms[0]);
+      expect(mainAlgorithm(lib, 'OH-left', o)).toBe(back);
+      expect(algorithmsOf(lib, o)).toContain(back);
+    }
   });
 });

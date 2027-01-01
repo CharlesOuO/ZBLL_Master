@@ -96,3 +96,71 @@ button:disabled {
 dialog:focus-visible {
   outline: none;
 }
+
+/* Lists in the app's own style. Browsers without this keep their built-in list. */
+@supports (appearance: base-select) {
+  select,
+  select::picker(select) {
+    appearance: base-select;
+  }
+  select {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    /* Long microphone names are cut here and wrap in the list. */
+    overflow: hidden;
+    white-space: nowrap;
+  }
+  select:hover:enabled {
+    background: var(--soft);
+  }
+  select::picker-icon {
+    content: '';
+    flex: none;
+    width: 8px;
+    height: 8px;
+    margin-inline: auto 4px;
+    border: solid var(--mut);
+    border-width: 0 2px 2px 0;
+    transform: translateY(-2px) rotate(45deg);
+  }
+  select:open::picker-icon {
+    transform: translateY(2px) rotate(225deg);
+  }
+  select::picker(select) {
+    width: anchor-size(width);
+    margin-block: 6px;
+    padding: 6px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    color: var(--ink);
+    box-shadow: 0 8px 24px rgb(10 12 15 / 0.14);
+    scrollbar-width: thin;
+  }
+  option {
+    min-height: 40px;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    padding: 8px 10px;
+    border-radius: 8px;
+  }
+  option:hover,
+  option:focus-visible {
+    outline: none;
+    background: var(--soft);
+  }
+  option:checked {
+    background: var(--ink);
+    color: var(--bg);
+    font-weight: 500;
+  }
+  option:checked:focus-visible {
+    outline: 2px solid var(--rec);
+    outline-offset: 1px;
+  }
+  option::checkmark {
+    display: none;
+  }
+}

@@ -189,6 +189,7 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
           averages={averages(solves, open.id, mode, hand)}
           decimals={settings.decimals}
           onChange={setLibrary}
+          onOpen={setOpen}
           onDrill={() => onDrill(open)}
           onClose={() => setOpen(null)}
         />

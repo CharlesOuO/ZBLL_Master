@@ -1,6 +1,7 @@
 import { CASES, caseSolvedBy, SETS, type SetName, type ZbllCase } from '../cube/cases';
 import { mirroredAlgorithms } from '../cube/mirror';
 import { parseAlgorithm, withoutSetup } from '../cube/notation';
+import { oppositeCase, reverseText } from '../cube/opposite';
 import type { Hand, Solve, SolveMode } from '../solves/solve';
 
 /** What one profile remembers about one case. Missing fields mean the default. */
@@ -49,7 +50,22 @@ export const algorithmsOf = (lib: Library, c: ZbllCase) => [...new Set([...c.alg
  */
 export const prefersMirrored = (mode: SolveMode, hand: Hand) => (mode === 'OH') === (hand === 'right');
 
-export const mainAlgorithm = (lib: Library, id: ProfileId, c: ZbllCase) => lib.profiles[id].cases[c.id]?.main ?? c.algorithms[0];
+/** The main algorithm chosen for the opposite case, done backwards. Undefined if none was chosen there. */
+export function reversedMain(lib: Library, id: ProfileId, c: ZbllCase): string | undefined {
+  const opposite = oppositeCase(c);
+  const main = opposite === c ? undefined : lib.profiles[id].cases[opposite.id]?.main;
+  if (!main) return undefined;
+  const text = reverseText(main);
+  return algorithmsOf(lib, c).find((a) => plain(a) === plain(text)) ?? text;
+}
+
+/** The chosen one, or else the one that reverses the choice for the opposite case, or else the first. */
+export const mainAlgorithm = (lib: Library, id: ProfileId, c: ZbllCase) =>
+  lib.profiles[id].cases[c.id]?.main ?? reversedMain(lib, id, c) ?? c.algorithms[0];
+
+/** Keeps a reversed algorithm as an own one, so that it stays when the opposite case changes. */
+export const setMain = (lib: Library, id: ProfileId, c: ZbllCase, main: string): Library =>
+  setPreference(algorithmsOf(lib, c).includes(main) ? lib : addCustom(lib, c.id, main), id, c.id, { main });
 
 /** Familiarity looks at this many latest valid solves of a case, and needs at least a few. */
 export const FAMILIAR_WINDOW = 5;

@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { algorithmFrom, type Angle, type ZbllCase } from '../core/cube/cases';
 import { mirrorCase, mirroredAlgorithms, mirrorText } from '../core/cube/mirror';
 import { layersOf, moveCount } from '../core/cube/notation';
+import { oppositeCase, scrambleWith } from '../core/cube/opposite';
 import {
   addCustom,
   algorithmsOf,
@@ -12,6 +13,8 @@ import {
   meanOf,
   mainAlgorithm,
   removeCustom,
+  reversedMain,
+  setMain,
   setPreference,
   type Library,
   type ProfileId,
@@ -35,11 +38,12 @@ interface Props {
   averages: ReturnType<typeof averages>;
   decimals: number;
   onChange: (update: (lib: Library) => Library) => void;
+  onOpen: (c: ZbllCase) => void;
   onDrill: () => void;
   onClose: () => void;
 }
 
-export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, recent, averages: avg, decimals, onChange, onDrill, onClose }: Props) {
+export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, recent, averages: avg, decimals, onChange, onOpen, onDrill, onClose }: Props) {
   /** Shows every algorithm although a main one was chosen. */
   const [changing, setChanging] = useState(false);
   const [input, setInput] = useState('');
@@ -53,10 +57,12 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, re
   const custom = library.custom[c.id] ?? [];
   const mirrored = mirroredAlgorithms(c);
   const partner = mirrorCase(c);
+  const opposite = oppositeCase(c);
   const listed = algorithmsOf(library, c);
-  const sources = [custom, c.trainer, ...(mirroredFirst ? [mirrored, c.generated] : [c.generated, mirrored])];
+  const reversed = reversedMain(library, profile, c);
+  const sources = [reversed ? [reversed] : [], custom, c.trainer, ...(mirroredFirst ? [mirrored, c.generated] : [c.generated, mirrored])];
   const all = [...new Set([...sources.flat(), ...listed])];
-  const chosen = pref.main !== undefined && all.includes(pref.main);
+  const chosen = all.includes(pref.main ?? reversed ?? '');
   const open = !chosen || changing;
   const shown = open ? all : [main];
   const prefer = (change: typeof pref) => {
@@ -122,6 +128,24 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, re
         </div>
       </div>
 
+      <section className="grid gap-1">
+        <h3 className="text-lg font-semibold">Scramble</h3>
+        <p className="font-medium [word-spacing:0.2em]">{scrambleWith(c, mainAlgorithm(library, profile, opposite), angle)}</p>
+        <p className="text-sm text-mut">
+          {opposite === c ? (
+            'From a solved cube. This case is its own opposite, so its main algorithm also makes it.'
+          ) : (
+            <>
+              From a solved cube. This is the algorithm for{' '}
+              <button type="button" className="font-medium text-ink underline underline-offset-4" onClick={() => onOpen(opposite)}>
+                {opposite.name}
+              </button>
+              , the opposite case.
+            </>
+          )}
+        </p>
+      </section>
+
       <section className="grid gap-2">
         <div className="flex min-h-11 items-center justify-between gap-3">
           <h3 className="text-lg font-semibold">{open ? 'Algorithms' : 'Main algorithm'}</h3>
@@ -140,6 +164,7 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, re
                 <p className="text-sm text-mut">
                   {moveCount(a)} moves, {layersOf(a)}
                   {custom.includes(a) ? ', yours' : c.trainer.includes(a) ? ', ZBLL Trainer' : mirrored.includes(a) && `, mirrored from ${partner === c ? 'this case' : partner.name}`}
+                  {a === reversed && `, reversed from ${opposite.name}`}
                 </p>
               </div>
               {open && (
@@ -149,7 +174,8 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, re
                     aria-pressed={a === main}
                     className="btn"
                     onClick={() => {
-                      prefer({ main: a });
+                      setMessage(null);
+                      onChange((lib) => setMain(lib, profile, c, a));
                       setChanging(false);
                     }}
                   >
