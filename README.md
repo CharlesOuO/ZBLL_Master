@@ -28,7 +28,7 @@ Every push to `main` is tested and published to GitHub Pages by `.github/workflo
 
 | What | Where it comes from | Licence |
 | --- | --- | --- |
-| Algorithms marked "ZBLL Trainer" (`src/data/trainer.txt`) | [Roman-/zbll](https://github.com/Roman-/zbll) by Roman Strakhov | MIT, in [`public/licenses/zbll-trainer.txt`](public/licenses/zbll-trainer.txt) |
+| Algorithms listed first for each case (`src/data/trainer.txt`) | [Roman-/zbll](https://github.com/Roman-/zbll) by Roman Strakhov | MIT, in [`public/licenses/zbll-trainer.txt`](public/licenses/zbll-trainer.txt) |
 | The other built-in algorithms (`src/data/algorithms.txt`) | Found by a computer search for this project | MIT, as this project |
 | Mirrored and reversed algorithms, scrambles, case pictures | Worked out by the app from the above | |
 | Group names such as BFFB | Common names, matched with the help of [SpeedcubeQuest](https://speedcube.quest/algorithms/3x3/zbll/u). None of its algorithms are included | |

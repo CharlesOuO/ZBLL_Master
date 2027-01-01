@@ -164,7 +164,7 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, re
                 <p className="font-medium [word-spacing:0.2em]">{algorithmFrom(c, a, angle)}</p>
                 <p className="text-sm text-mut">
                   {moveCount(a)} moves, {layersOf(a)}
-                  {custom.includes(a) ? ', yours' : c.trainer.includes(a) ? ', ZBLL Trainer' : mirrored.includes(a) && `, mirrored from ${partner === c ? 'this case' : partner.name}`}
+                  {custom.includes(a) ? ', yours' : !c.trainer.includes(a) && mirrored.includes(a) && `, mirrored from ${partner === c ? 'this case' : partner.name}`}
                   {a === reversed && `, reversed from ${opposite.name}`}
                 </p>
               </div>
@@ -197,14 +197,6 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, re
             </li>
           ))}
         </ul>
-        {open && (
-          <p className="text-sm text-mut">
-            ZBLL Trainer algorithms come from the project by Roman Strakhov.{' '}
-            <a href="licenses/zbll-trainer.txt" target="_blank" rel="noreferrer" className="underline">
-              Licence
-            </a>
-          </p>
-        )}
       </section>
 
       {open && (
