@@ -1,6 +1,6 @@
-# Zbll Master
+# ZBLL Master
 
-**Open the app: https://charlesouo.github.io/Zbll_Master/**
+**Open the app: https://charlesouo.github.io/ZBLL_Master/**
 
 A personal trainer for the 472 ZBLL cases of the 3×3 cube. It times recognition and execution separately, keeps your algorithms, and shows which cases to practise.
 
@@ -46,6 +46,6 @@ It includes work by others, which keeps its own licence:
 - [Rubik](https://github.com/googlefonts/rubik) font, through Fontsource: SIL Open Font License 1.1
 - [React](https://react.dev): MIT
 
-The full texts for the bundled packages are published with the app in [`licenses/packages.md`](https://charlesouo.github.io/Zbll_Master/licenses/packages.md).
+The full texts for the bundled packages are published with the app in [`licenses/packages.md`](https://charlesouo.github.io/ZBLL_Master/licenses/packages.md).
 
 This is a personal project. It is not connected to any of the projects or sites named above.

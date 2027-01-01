@@ -1,7 +1,7 @@
 {
   "id": "zbll-lab",
-  "name": "Zbll Master",
-  "short_name": "Zbll Master",
+  "name": "ZBLL Master",
+  "short_name": "ZBLL Master",
   "description": "ZBLL algorithms, split timer and weak-point training",
   "lang": "en",
   "start_url": "./",
