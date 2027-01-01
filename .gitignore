@@ -1,0 +1,5 @@
+node_modules
+dist
+*.log
+# Early mock-up with outdated case names.
+docs/prototype

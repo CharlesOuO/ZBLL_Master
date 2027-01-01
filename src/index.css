@@ -1,0 +1,98 @@
+@import 'tailwindcss';
+
+/* A phone held sideways. */
+@custom-variant short (@media (max-height: 480px));
+/* A small phone held upright. */
+@custom-variant low (@media (max-height: 620px));
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-ink: var(--ink);
+  --color-mut: var(--mut);
+  --color-line: var(--line);
+  --color-soft: var(--soft);
+  --color-rec: var(--rec);
+  --color-exe: var(--exe);
+  --color-bad: var(--bad);
+  --color-yel: #ffd21f;
+  --font-sans: 'Rubik Variable', 'Noto Sans TC', system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: light;
+  --bg: #fff;
+  --ink: #14161a;
+  --mut: #5c626c;
+  --line: #dfe2e6;
+  --soft: #f3f4f6;
+  --rec: #2a78d6;
+  --exe: #1baf7a;
+  --bad: #c02626;
+}
+:root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #15171a;
+  --ink: #f2f3f5;
+  --mut: #a4abb6;
+  --line: #343941;
+  --soft: #21252a;
+  --rec: #3987e5;
+  --exe: #199e70;
+  --bad: #ff8080;
+}
+
+body {
+  background: var(--bg);
+  color: var(--ink);
+}
+button,
+select,
+summary {
+  cursor: pointer;
+}
+button:disabled {
+  cursor: default;
+  opacity: 0.45;
+}
+:focus-visible {
+  outline: 3px solid var(--rec);
+  outline-offset: 2px;
+}
+
+@utility btn {
+  min-height: 44px;
+  padding-inline: 16px;
+  border-radius: 10px;
+  background: var(--soft);
+  font-weight: 500;
+  white-space: nowrap;
+  &:hover:enabled:not([aria-pressed='true']) {
+    background: var(--line);
+  }
+  &[aria-pressed='true'] {
+    background: var(--ink);
+    color: var(--bg);
+  }
+}
+@utility btn-main {
+  min-height: 44px;
+  padding-inline: 20px;
+  border-radius: 10px;
+  background: #ffd21f;
+  color: #14161a;
+  font-weight: 600;
+}
+
+@utility field {
+  min-height: 44px;
+  width: 100%;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  padding-inline: 12px;
+}
+
+/* The panel takes focus so a held Space presses nothing. It is not a control. */
+dialog:focus-visible {
+  outline: none;
+}
