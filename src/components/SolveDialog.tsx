@@ -42,7 +42,6 @@ export function SolveDialog({ solve, saved, decimals, onSave, onStatus, onDelete
   const [text, setText] = useState<{ recognitionMs?: string; executionMs?: string }>({});
   /** Parts typed so far. While only one is, a missing split is still filled from the total. */
   const [typed, setTyped] = useState<string[]>([]);
-  const [copied, setCopied] = useState(false);
   const c = caseById(solve.caseId);
 
   const changed = times.recognitionMs !== solve.recognitionMs || times.executionMs !== solve.executionMs;
@@ -141,18 +140,9 @@ export function SolveDialog({ solve, saved, decimals, onSave, onStatus, onDelete
           <p className="[word-spacing:0.2em]">{solve.scramble}</p>
         </div>
       </div>
-      <div className="flex items-center justify-between gap-3">
-        <div>
-          <p className="text-sm text-mut">Algorithm</p>
-          <p className="font-medium [word-spacing:0.2em]">{solve.algorithm}</p>
-        </div>
-        <button
-          type="button"
-          className="btn flex-none"
-          onClick={() => void navigator.clipboard?.writeText(solve.algorithm).then(() => setCopied(true), () => {})}
-        >
-          {copied ? 'Copied' : 'Copy'}
-        </button>
+      <div>
+        <p className="text-sm text-mut">Algorithm</p>
+        <p className="font-medium [word-spacing:0.2em]">{solve.algorithm}</p>
       </div>
 
       <Choice
