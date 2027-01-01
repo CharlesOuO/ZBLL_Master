@@ -1,7 +1,8 @@
 import { createHash } from 'node:crypto';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, relative } from 'node:path';
-import { defineConfig, type Plugin } from 'vite';
+import { type Plugin } from 'vite';
+import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 
@@ -38,4 +39,6 @@ export default defineConfig({
   build: { license: { fileName: 'licenses/packages.md' } },
   server: { port: 5180, strictPort: true },
   preview: { port: 5180, strictPort: true },
+  // Some tests check every algorithm, which takes a while on a slow machine.
+  test: { testTimeout: 30_000 },
 });

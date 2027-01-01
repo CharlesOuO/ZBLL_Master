@@ -17,9 +17,20 @@ const QUARTERS = ['', '2', "'"];
 const ROTATIONS = ['', ...['x', 'y', 'z'].flatMap((r) => QUARTERS.map((q) => r + q))];
 const ALL_ROTATIONS = [...ROTATIONS, ...ROTATIONS.slice(1).flatMap((a) => ROTATIONS.slice(1).map((b) => `${a} ${b}`))];
 
+const FACES = 'URFDLB';
+/** Which face each place holds after `text`, in the order of FACES. */
+const heldAfter = (text: string) =>
+  parseAlgorithm(`${text} ${[...FACES].join(' ')}`)!
+    .turns.slice(-6)
+    .join('');
+const rotationTo = new Map<string, string>();
+for (const r of ALL_ROTATIONS) if (!rotationTo.has(heldAfter(r))) rotationTo.set(heldAfter(r), r);
+
 /** Turns of the whole cube that bring it back to how it was held before `algorithm`. */
-const holdBack = (algorithm: string) =>
-  ALL_ROTATIONS.find((r) => parseAlgorithm(`${algorithm} ${r} U F`)!.turns.slice(-2).join() === 'U,F')!;
+function holdBack(algorithm: string): string {
+  const held = heldAfter(algorithm);
+  return rotationTo.get([...FACES].map((f) => FACES[held.indexOf(f)]).join(''))!;
+}
 
 /** `algorithm` done backwards. It solves the opposite case. Finger grouping is kept. */
 export function reverseText(algorithm: string): string {
