@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { CASES } from '../cube/cases';
-import { addCustom, createLibrary, setPreference, setSelected } from '../library/library';
+import { addCustom, createLibrary, setKnownMs, setPreference, setSelected } from '../library/library';
 import { DEFAULT_SETTINGS } from '../settings';
 import type { Solve } from '../solves/solve';
 import { mergeBackup, parseBackup, solvesToCsv, type Backup } from './backup';
@@ -12,7 +12,7 @@ const solve = (id: string, p: Partial<Solve> = {}): Solve => ({
   totalMs: 2000, timestamp: 1e12, timingMethod: 'microphone', corrected: false, status: 'valid', ...p,
 });
 const { recognitionMs: _r, executionMs: _e, ...unsplit } = solve('u', { totalMs: 3000 });
-const lib = setPreference(addCustom(createLibrary(null), c.id, own), '2H-left', c.id, { main: own, saved: [own], familiarity: 'known', notes: '看左邊' });
+const lib = setPreference(addCustom(createLibrary(null), c.id, own), '2H-left', c.id, { main: own, saved: [own], notes: '看左邊' });
 const make = (p: Partial<Backup> = {}): Backup => ({
   app: 'zbll-lab', version: 1, exportedAt: 5, solves: [solve('a'), unsplit], library: lib,
   settings: { theme: 'dark', timer: { ...DEFAULT_SETTINGS, decimals: 2 }, config: { sensitivity: 70, debounceMs: 80, minHighShare: 0.3 }, ignoreMs: 200, offsetMs: -10 }, ...p,
@@ -26,6 +26,16 @@ const parse = (x: unknown) => {
 describe('backup', () => {
   it('comes back the same', () => {
     expect(parse(make())).toEqual({ ok: true, skipped: 0, backup: make() });
+  });
+
+  it('keeps the limit for known cases', () => {
+    const limited = make({ library: setKnownMs(lib, 'OH-left', 4500) });
+    expect(parse(limited).backup).toEqual(limited);
+    const odd = JSON.parse(JSON.stringify(limited));
+    odd.library.profiles['OH-left'].knownMs = -3;
+    expect(parse(odd).backup.library.profiles['OH-left'].knownMs).toBeUndefined();
+    const merge = (mine?: number) => mergeBackup(make({ library: setKnownMs(lib, 'OH-left', mine) }), limited).library.profiles['OH-left'].knownMs;
+    expect([merge(), merge(3000)]).toEqual([4500, 3000]);
   });
 
   it('refuses files that are not a backup', () => {
@@ -48,12 +58,12 @@ describe('backup', () => {
   });
 
   it('merges without changing current values, and twice is the same as once', () => {
-    let mine = setPreference(createLibrary(null), '2H-left', c.id, { familiarity: 'mastered', saved: [c.algorithms[0]] });
+    let mine = setPreference(createLibrary(null), '2H-left', c.id, { saved: [c.algorithms[0]] });
     mine = setSelected(mine, 'OH-left', CASES, false);
     const current = make({ solves: [solve('a', { totalMs: 9, recognitionMs: 4, executionMs: 5 }), solve('b')], library: mine, settings: { theme: 'light' } });
     const merged = mergeBackup(current, make());
     expect(merged.solves.map((s) => [s.id, s.totalMs])).toEqual([['a', 9], ['b', 2000], ['u', 3000]]);
-    expect(merged.library.profiles['2H-left'].cases[c.id]).toEqual({ familiarity: 'mastered', main: own, saved: [c.algorithms[0], own], notes: '看左邊' });
+    expect(merged.library.profiles['2H-left'].cases[c.id]).toEqual({ main: own, saved: [c.algorithms[0], own], notes: '看左邊' });
     expect(merged.library.profiles['OH-left'].selected).toEqual([]);
     expect(merged.settings).toEqual({ theme: 'light' });
     expect(mergeBackup(merged, make())).toEqual(merged);

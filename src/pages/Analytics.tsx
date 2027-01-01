@@ -3,13 +3,14 @@ import { CaseImage } from '../components/CaseImage';
 import { CaseStatsDialog } from '../components/CaseStatsDialog';
 import { Choice } from '../components/Controls';
 import { Legend } from '../components/Legend';
+import { FamiliarityDot, familiarityText, KnownBar } from '../components/FamiliarityDot';
 import { Nav } from '../components/Nav';
 import { SolveDialog, STATUS_TEXT } from '../components/SolveDialog';
 import { TrainingTab } from '../components/TrainingTab';
 import { TrendChart } from '../components/TrendChart';
 import { solvesToCsv } from '../core/backup/backup';
 import { caseById, CASES, SETS, type SetName } from '../core/cube/cases';
-import { familiarityOf, profileId, type Profile } from '../core/library/library';
+import { isFamiliar, recentTimes, profileId, type Profile } from '../core/library/library';
 import { useLibrary } from '../core/library/useLibrary';
 import { loadTimerSettings, type TimerSettings } from '../core/settings';
 import { download } from '../core/download';
@@ -120,6 +121,7 @@ function Overview({ solves, stats, settings, profile, onOpen, onDrill }: Overvie
   const [period, setPeriod] = useState<Period>('daily');
   const d = settings.decimals;
   const o = overview(solves);
+  const times = useMemo(() => recentTimes(solves), [solves]);
   const ao = (n: number) => {
     const a = averageOf(solves, n);
     return a === 'DNF' ? a : formatMs(a, d);
@@ -212,19 +214,26 @@ function Overview({ solves, stats, settings, profile, onOpen, onDrill }: Overvie
       <p className="-mt-3 text-sm text-mut">Ranked by the median of the latest {RECENT} solves of each case, so one bad solve does not decide.</p>
 
       <section className="grid gap-3">
-        <h2 className="text-lg font-semibold">Learned by set</h2>
+        <h2 className="text-lg font-semibold">Known by set</h2>
+        <p className="-mt-1 flex flex-wrap gap-x-5 text-sm text-mut">
+          {[false, true].map((f) => (
+            <span key={String(f)} className="inline-flex items-center gap-1.5">
+              <FamiliarityDot familiar={f} />
+              {familiarityText(f)}
+            </span>
+          ))}
+        </p>
         <ul className="grid gap-2">
           {SETS.map((set) => {
             const all = CASES.filter((c) => c.set === set);
-            const learned = all.filter((c) => ['known', 'mastered'].includes(familiarityOf(profile, c))).length;
+            const known = all.filter((c) => profile.selected.includes(c.id));
+            const familiar = known.filter((c) => isFamiliar(times.get(c.id), profile.knownMs)).length;
             return (
               <li key={set} className="grid grid-cols-[32px_minmax(0,1fr)_64px] items-center gap-3">
                 <span>{set}</span>
-                <span className="h-2 rounded bg-soft">
-                  <span className="block h-2 rounded bg-ink" style={{ width: `${(learned / all.length) * 100}%` }} />
-                </span>
+                <KnownBar familiar={familiar} known={known.length} all={all.length} />
                 <span className="text-right text-mut tabular-nums">
-                  {learned} / {all.length}
+                  {known.length} / {all.length}
                 </span>
               </li>
             );
@@ -430,6 +439,10 @@ function History({ solves, decimals: d, filter, onFilter, put, remove, onRetry }
           onSave={(s) => {
             put(s);
             setOpen(null);
+          }}
+          onStatus={(s) => {
+            put(s);
+            setOpen(s);
           }}
           onDelete={() => {
             remove(open.id);

@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AUF, applyMoves, isSolved, multiply, parseMoves, stateKey } from './cube';
+import { parseAlgorithm } from './notation';
 import { algorithmFrom, CASES, caseSolvedBy, groupsOf, pickCase, scrambleFor, SETS, viewState, type Angle } from './cases';
 
 const ANGLES: Angle[] = [0, 1, 2, 3];
@@ -11,7 +12,7 @@ describe('cases', () => {
   });
 
   it('has only algorithms that solve their own case', () => {
-    for (const c of CASES) for (const a of c.algorithms) expect(caseSolvedBy(parseMoves(a)!)).toBe(c);
+    for (const c of CASES) for (const a of c.algorithms) expect(caseSolvedBy(parseAlgorithm(a)!.turns)).toBe(c);
   });
 
   it('puts well-known algorithms in the right set', () => {
@@ -37,7 +38,7 @@ describe('cases', () => {
   it('solves every case from every angle with the shown top turn', () => {
     for (const c of CASES)
       for (const angle of ANGLES)
-        expect(isSolved(applyMoves(parseMoves(algorithmFrom(c, c.algorithms[0], angle))!, viewState(c, angle)))).toBe(true);
+        expect(isSolved(applyMoves(parseAlgorithm(algorithmFrom(c, c.algorithms[0], angle))!.turns, viewState(c, angle)))).toBe(true);
   });
 
   it('scrambles to the chosen angle, whichever algorithm it inverts', () => {
@@ -49,6 +50,12 @@ describe('cases', () => {
         // The whole cube may be seen from any side.
         expect(AUF.some((side) => stateKey(multiply(side, viewState(c, angle))) === state)).toBe(true);
       }
+  });
+
+  it('has published algorithms for every case, and plain ones for scrambles', () => {
+    expect(CASES.filter((c) => !c.trainer.length || c.algorithms[0] !== c.trainer[0])).toEqual([]);
+    expect(CASES.reduce((n, c) => n + c.trainer.length, 0)).toBe(3045);
+    for (const c of CASES) for (const a of c.generated) expect(parseMoves(a)).not.toBeNull();
   });
 
   it('does not repeat a case unless it is the only one', () => {

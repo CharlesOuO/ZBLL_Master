@@ -1,6 +1,8 @@
 import type { DetectorConfig } from '../core/audioDetection/detector';
 import type { useMicrophone } from '../core/audioDetection/useMicrophone';
 import type { TimerSettings } from '../core/settings';
+import { useState } from 'react';
+import { FAMILIAR_MIN, FAMILIAR_WINDOW } from '../core/library/library';
 import { AppSection } from './AppSection';
 import { Choice, IconButton, Slider } from './Controls';
 import { DataSection, type ImportNotice } from './DataSection';
@@ -13,6 +15,9 @@ interface Props {
   onChange: (patch: Partial<TimerSettings>) => void;
   dark: boolean;
   onDark: (dark: boolean) => void;
+  /** Limit for a familiar case in the current profile. */
+  knownMs: number | undefined;
+  onKnownMs: (ms: number | undefined) => void;
   config: DetectorConfig;
   onConfig: (config: DetectorConfig) => void;
   offsetMs: number;
@@ -26,7 +31,7 @@ interface Props {
 
 const same = <T extends string | number>(values: readonly T[]) => values.map((value) => ({ value, text: String(value) }));
 
-export function SettingsPanel({ settings: s, onChange, dark, onDark, config, onConfig, offsetMs, onOffset, mic, onMicStart, onDevice, onImported, onClose }: Props) {
+export function SettingsPanel({ settings: s, onChange, dark, onDark, knownMs, onKnownMs, config, onConfig, offsetMs, onOffset, mic, onMicStart, onDevice, onImported, onClose }: Props) {
   return (
     <Dialog label="Settings" side="left" onClose={onClose}>
       <div className="flex items-center justify-between">
@@ -69,8 +74,9 @@ export function SettingsPanel({ settings: s, onChange, dark, onDark, config, onC
         isOn={(v) => v === s.hand}
         onPick={(v) => onChange({ hand: v as TimerSettings['hand'] })}
       >
-        Each of the four profiles keeps its own cases, main algorithms, familiarity and solves.
+        Each of the four profiles keeps its own cases, main algorithms, familiar time and solves.
       </Choice>
+      <KnownLimit key={`${s.mode}-${s.hand}`} profile={`${s.mode} · ${s.hand === 'left' ? 'Left' : 'Right'}`} ms={knownMs} onChange={onKnownMs} />
 
       <Choice
         label="Split timing"
@@ -100,5 +106,43 @@ export function SettingsPanel({ settings: s, onChange, dark, onDark, config, onC
       <AppSection />
       <DataSection onImported={onImported} />
     </Dialog>
+  );
+}
+
+function KnownLimit({ profile, ms, onChange }: { profile: string; ms: number | undefined; onChange: (ms: number | undefined) => void }) {
+  const [text, setText] = useState(ms === undefined ? '' : String(ms / 1000));
+  const value = Math.round(parseFloat(text) * 1000);
+  const bad = text !== '' && !(value >= 1 && value <= 864e5);
+  return (
+    <div className="grid gap-1.5">
+      <label htmlFor="known" className="font-medium">
+        Familiar under (seconds), {profile}
+      </label>
+      <input
+        id="known"
+        type="number"
+        inputMode="decimal"
+        min="0"
+        step="0.1"
+        placeholder="Off"
+        className="field w-32 tabular-nums"
+        value={text}
+        aria-describedby="known-help"
+        aria-invalid={bad}
+        onChange={(e) => {
+          const next = e.target.value;
+          setText(next);
+          // A number input also reports an empty text for something unreadable.
+          if (next === '') return e.target.validity.badInput ? undefined : onChange(undefined);
+          const n = Math.round(parseFloat(next) * 1000);
+          if (n >= 1 && n <= 864e5) onChange(n);
+        }}
+      />
+      <p id="known-help" className={`text-sm ${bad ? 'text-bad' : 'text-mut'}`}>
+        {bad
+          ? 'Enter a time above 0 seconds.'
+          : `A case you know turns green when its latest ${FAMILIAR_WINDOW} solves average below this, after at least ${FAMILIAR_MIN}. Until then it is yellow.`}
+      </p>
+    </div>
   );
 }

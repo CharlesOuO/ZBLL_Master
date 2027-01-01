@@ -3,6 +3,7 @@ import { formatMs, type Solve } from '../core/solves/solve';
 import { CaseImage } from './CaseImage';
 import { IconButton } from './Controls';
 import { Dialog } from './Dialog';
+import { STATUS_TEXT } from './SolveDialog';
 import { ChevronIcon, CloseIcon } from './icons';
 
 interface Props {
@@ -36,11 +37,12 @@ export function RecentPanel({ solves, total, profile, decimals, onOpen, onClose 
           {solves.map((s) => {
             const c = caseById(s.caseId);
             const time = s.status === 'DNF' ? 'DNF' : formatMs(s.totalMs, decimals);
+            const counted = s.status === 'valid' || s.status === 'DNF';
             return (
               <li key={s.id} className="border-b border-line">
                 <button
                   type="button"
-                  aria-label={`Edit ${c?.name ?? s.caseId}, ${time}`}
+                  aria-label={`Edit ${c?.name ?? s.caseId}, ${time}${counted ? '' : `, ${STATUS_TEXT[s.status].toLowerCase()}`}`}
                   onClick={() => onOpen(s)}
                   className="grid w-full grid-cols-[44px_minmax(0,1fr)_auto_22px] items-center gap-3 py-2 text-left hover:bg-soft"
                 >
@@ -51,8 +53,9 @@ export function RecentPanel({ solves, total, profile, decimals, onOpen, onClose 
                       {s.recognitionMs === undefined ? 'no split' : `${formatMs(s.recognitionMs, decimals)} + ${formatMs(s.executionMs, decimals)}`}
                       {s.corrected && ', edited'}
                     </span>
+                    {counted ? null : <span className="block text-sm text-bad">{STATUS_TEXT[s.status]}, not counted</span>}
                   </span>
-                  <b className="font-semibold tabular-nums">{time}</b>
+                  <b className={`font-semibold tabular-nums ${counted ? '' : 'text-mut line-through'}`}>{time}</b>
                   <ChevronIcon />
                 </button>
               </li>

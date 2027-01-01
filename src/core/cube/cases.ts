@@ -1,4 +1,5 @@
 import algorithmText from '../../data/algorithms.txt?raw';
+import trainerText from '../../data/trainer.txt?raw';
 import { parseAlgorithm } from './notation';
 import { AUF, AUF_MOVES, applyMoves, invertMoves, isSolved, multiply, parseMoves, solved, stateKey, type Cube } from './cube';
 
@@ -16,7 +17,12 @@ export interface ZbllCase {
   number: number;
   name: string;
   state: Cube;
+  /** Every built-in algorithm: those of ZBLL Trainer first, then the generated ones. */
   algorithms: string[];
+  /** From ZBLL Trainer, as people use them. May have wide, middle and whole-cube moves. */
+  trainer: string[];
+  /** Found by a solver. Plain face turns only. */
+  generated: string[];
 }
 
 const TWISTS: Record<SetName, number[]> = {
@@ -51,6 +57,8 @@ const byState = new Map<string, ZbllCase>();
 
 function enumerate(): ZbllCase[] {
   const algorithms = algorithmText.trim().split(';');
+  // One line for each case, in the same order.
+  const published = trainerText.trim().split(/\r?\n/);
   const out: ZbllCase[] = [];
   for (const key of SETS) {
     const set = SET_OF[key];
@@ -70,6 +78,8 @@ function enumerate(): ZbllCase[] {
         // The same case seen from another side or after a top turn is not a new case.
         if (byState.has(stateKey(state))) continue;
         number++;
+        const trainer = published[out.length].split(',').map((a) => parseAlgorithm(a)!.text);
+        const generated = [...new Set(algorithms[out.length].split(',').map((a) => parseMoves(a)!.join(' ')))];
         const no = String(number).padStart(2, '0');
         const c: ZbllCase = {
           id: `${key}-${group + 1}-${no}`,
@@ -78,7 +88,9 @@ function enumerate(): ZbllCase[] {
           number,
           name: `${set} ${GROUPS[key][group]} #${no}`,
           state,
-          algorithms: [...new Set(algorithms[out.length].split(',').map((a) => parseMoves(a)!.join(' ')))],
+          algorithms: [...new Set([...trainer, ...generated])],
+          trainer,
+          generated,
         };
         out.push(c);
         for (const a of AUF) for (const b of AUF) byState.set(stateKey(multiply(multiply(a, state), b)), c);
@@ -114,10 +126,10 @@ export function algorithmFrom(c: ZbllCase, algorithm: string, angle: Angle): str
 
 /**
  * A scramble that leaves the case as seen from `angle`. It inverts one of the
- * case's algorithms at random, so the moves give away less about the answer.
+ * generated algorithms at random, so the moves give away less about the answer.
  */
 export function scrambleFor(c: ZbllCase, angle: Angle, random: () => number = Math.random): string {
-  const algorithm = c.algorithms[Math.floor(random() * c.algorithms.length)];
+  const algorithm = c.generated[Math.floor(random() * c.generated.length)];
   const j = setupTurn(c, algorithm, angle);
   const first = AUF_MOVES[Math.floor(random() * 4)];
   return [first, ...invertMoves(parseMoves(algorithm)!), AUF_MOVES[(4 - j) % 4]].filter(Boolean).join(' ');

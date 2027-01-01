@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { algorithmFrom, CASES, type Angle } from '../cube/cases';
 import { mirroredAlgorithms } from '../cube/mirror';
 import type { Solve } from '../solves/solve';
-import { addCustom, algorithmsOf, averages, checkAlgorithm, createLibrary, familiarityOf, learnedCount, mainAlgorithm, prefersMirrored, removeCustom, setPreference, setSelected } from './library';
+import { addCustom, algorithmsOf, averages, checkAlgorithm, createLibrary, isFamiliar, recentTimes, setKnownMs, mainAlgorithm, prefersMirrored, removeCustom, setPreference, setSelected } from './library';
 
 const c = CASES[0];
 const first = c.algorithms[0];
@@ -20,12 +20,12 @@ describe('library', () => {
   });
 
   it('keeps profiles apart', () => {
-    let lib = setPreference(createLibrary(null), 'OH-left', c.id, { familiarity: 'known', main: c.algorithms[1] });
+    let lib = setPreference(createLibrary(null), 'OH-left', c.id, { notes: 'x', main: c.algorithms[1] });
     lib = setSelected(lib, 'OH-left', [c], false);
     expect(mainAlgorithm(lib, 'OH-left', c)).toBe(c.algorithms[1]);
     expect(mainAlgorithm(lib, '2H-left', c)).toBe(first);
-    expect(familiarityOf(lib.profiles['2H-left'], c)).toBe('new');
-    expect([learnedCount(lib.profiles['OH-left']), learnedCount(lib.profiles['OH-right'])]).toEqual([1, 0]);
+    expect(lib.profiles['2H-left'].cases).toEqual({});
+    expect(setKnownMs(lib, 'OH-left', 4000).profiles['OH-right'].knownMs).toBeUndefined();
     expect(lib.profiles['2H-left'].selected).toContain(c.id);
     expect(lib.profiles['OH-left'].selected).not.toContain(c.id);
   });
@@ -65,6 +65,16 @@ describe('library', () => {
     expect(mainAlgorithm(lib, 'OH-right', c)).toBe(first);
     expect(checkAlgorithm(lib, c, m)).toMatchObject({ ok: false, duplicate: true });
     expect([prefersMirrored('OH', 'left'), prefersMirrored('OH', 'right'), prefersMirrored('2H', 'left'), prefersMirrored('2H', 'right')]).toEqual([false, true, true, false]);
+  });
+
+  it('judges familiarity from times alone', () => {
+    const at = (...ms: number[]) => ms.map((totalMs) => ({ caseId: c.id, status: 'valid', totalMs }) as Solve);
+    const level = (s: Solve[], limit?: number) => isFamiliar(recentTimes(s).get(c.id), limit);
+    expect([level([]), level(at(1000, 1000, 1000))]).toEqual([false, false]);
+    expect([at(), at(1000, 1000), at(3000, 3900, 4200), at(4000, 4000, 4000)].map((s) => level(s, 4000))).toEqual([false, false, true, false]);
+    // Only the latest five count, and only valid ones.
+    expect(level(at(20000, 3000, 3000, 3000, 3000, 3000), 4000)).toBe(true);
+    expect(level([...at(3000, 3000), { ...at(3000)[0], status: 'misrecognised' }], 4000)).toBe(false);
   });
 
   it('averages valid solves of one profile', () => {

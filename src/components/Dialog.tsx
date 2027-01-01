@@ -43,7 +43,7 @@ export function Dialog({ label, onClose, dismissable = true, side, onKeyDown, on
       }}
       onKeyDown={onKeyDown}
       onKeyUp={onKeyUp}
-      className={`max-w-none overflow-auto bg-bg text-ink outline-none backdrop:bg-[rgb(10_12_15/0.55)] [scrollbar-width:thin] ${PLACE[side ?? 'center']}`}
+      className={`max-w-none overflow-auto bg-bg text-ink outline-none backdrop:bg-[rgb(10_12_15/0.55)] [scrollbar-width:none] ${PLACE[side ?? 'center']}`}
     >
       <div className="grid gap-5 p-6">{children}</div>
     </dialog>

@@ -1,6 +1,6 @@
 import type { ZbllCase } from '../cube/cases';
 import { lookAlikes } from '../cube/mirror';
-import { familiarityOf, type Familiarity, type Profile } from '../library/library';
+import { isFamiliar, recentTimes, type Profile } from '../library/library';
 import type { Solve } from '../solves/solve';
 import { hasEnough, median, slowest, statsByCase, type CaseStats } from './stats';
 
@@ -11,7 +11,6 @@ const REVIEW_SIZE = 10;
 /** Mistakes are counted over this many latest attempts. */
 const MISTAKE_WINDOW = 10;
 
-const BY_FAMILIARITY: Record<Familiarity, number> = { learning: 3, new: 2, known: 1.5, mastered: 1 };
 const clamp = (x: number, min: number, max: number) => Math.min(max, Math.max(min, x));
 const mistakeShare = (solves: readonly Solve[]) => {
   const last = solves.filter((s) => s.status !== 'misdetected').slice(-MISTAKE_WINDOW);
@@ -20,19 +19,20 @@ const mistakeShare = (solves: readonly Solve[]) => {
 
 /**
  * How often each case should come up. Four plain factors are multiplied:
- * familiarity (1 to 3), speed against your own median (0.5 to 2), time since
+ * familiarity (1 or 2), speed against your own median (0.5 to 2), time since
  * the last solve (1 to 2) and recent mistakes (1 to 2).
  */
 export function smartWeights(pool: readonly ZbllCase[], solves: readonly Solve[], profile: Profile, now: number): Map<string, number> {
   const stats = new Map(statsByCase(solves).map((s) => [s.case.id, s]));
   const typical = median([...stats.values()].filter(hasEnough).map((s) => s.total!));
+  const times = recentTimes(solves);
   return new Map(
     pool.map((c) => {
       const s = stats.get(c.id);
       const speed = s && typical && hasEnough(s) ? clamp(s.total! / typical, 0.5, 2) : 1.25;
       const days = s ? (now - s.solves.at(-1)!.timestamp) / DAY : 14;
       const rest = 1 + clamp(days, 0, 14) / 14;
-      return [c.id, BY_FAMILIARITY[familiarityOf(profile, c)] * speed * rest * (1 + (s ? mistakeShare(s.solves) : 0))];
+      return [c.id, (isFamiliar(times.get(c.id), profile.knownMs) ? 1 : 2) * speed * rest * (1 + (s ? mistakeShare(s.solves) : 0))];
     }),
   );
 }

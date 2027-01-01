@@ -35,7 +35,8 @@ describe('mirror', () => {
         n++;
       }
     expect(n).toBeGreaterThan(1500);
-    expect(CASES.filter((c) => !mirroredAlgorithms(c).length)).toEqual([]);
+    // Without any, the published ones must already include them.
+    for (const c of CASES) if (!mirroredAlgorithms(c).length) expect(c.algorithms).toEqual(expect.arrayContaining(mirrorCase(c).algorithms.map(mirrorText)));
   });
 
   it('works on algorithms with wide, middle and whole-cube moves', () => {

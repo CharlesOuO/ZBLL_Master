@@ -1,6 +1,6 @@
 import type { DetectorConfig } from '../audioDetection/detector';
 import { caseById, SETS, type Angle } from '../cube/cases';
-import { addCustom, algorithmsOf, checkAlgorithm, createLibrary, FAMILIARITY, PROFILE_IDS, type CasePreference, type Familiarity, type Library } from '../library/library';
+import { addCustom, algorithmsOf, checkAlgorithm, createLibrary, PROFILE_IDS, type CasePreference, type Library } from '../library/library';
 import { DEFAULT_SETTINGS, type TimerSettings } from '../settings';
 import { sessionFor, STATUSES, type Solve, type SolveStatus } from '../solves/solve';
 
@@ -90,17 +90,16 @@ function readLibrary(raw: unknown): { library: Library; skipped: number } {
       const known = algorithmsOf(library, c);
       const r = record(rawPref);
       const pref: CasePreference = {};
-      const familiarity = oneOf<Familiarity>(r.familiarity, FAMILIARITY);
       const main = oneOf(r.main, known);
       const saved = known.filter((a) => list(r.saved).includes(a));
-      if (familiarity) pref.familiarity = familiarity;
       if (main) pref.main = main;
       if (saved.length) pref.saved = saved;
       if (typeof r.notes === 'string' && r.notes) pref.notes = r.notes;
       cases[caseId] = pref;
     }
     const selected = Array.isArray(p.selected) ? [...new Set(p.selected)].filter((x): x is string => typeof x === 'string' && !!caseById(x)) : profiles[id].selected;
-    profiles[id] = { selected, cases };
+    const knownMs = within(p.knownMs, 1, MAX_MS);
+    profiles[id] = { selected, cases, ...(knownMs !== undefined && { knownMs }) };
   }
   return { library: { ...library, profiles }, skipped };
 }
@@ -186,7 +185,8 @@ export function mergeBackup(current: Backup, incoming: Backup): Backup {
       if (!next.notes && pref.notes) next.notes = pref.notes;
       cases[caseId] = next;
     }
-    profiles[id] = { ...profiles[id], cases };
+    const knownMs = profiles[id].knownMs ?? incoming.library.profiles[id].knownMs;
+    profiles[id] = { ...profiles[id], cases, ...(knownMs !== undefined && { knownMs }) };
   }
   return { ...current, solves: [...current.solves, ...incoming.solves.filter((s) => !have.has(s.id))], library: { ...library, profiles } };
 }

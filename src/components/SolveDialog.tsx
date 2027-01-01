@@ -13,19 +13,28 @@ export const STATUS_TEXT: Record<SolveStatus, string> = {
   misdetected: 'Misdetected',
 };
 
+const STATUS_EFFECT: Record<SolveStatus, string> = {
+  valid: 'Counts in your averages.',
+  DNF: 'Counts as a DNF in ao5 and ao12, and as a mistake. The time is left out of other averages.',
+  misrecognised: 'You took it for another case. The time is left out of your averages, and the case comes up more often in training.',
+  misdetected: 'The microphone split it wrongly. Not in your averages, and not your mistake. To use it, correct the times and choose Valid.',
+};
+
 interface Props {
   solve: Solve;
   /** False for a result that has not been kept yet. */
   saved: boolean;
   decimals: number;
   onSave: (solve: Solve) => void;
+  /** Saves a new status at once. Only for saved solves. */
+  onStatus?: (solve: Solve) => void;
   onDelete: () => void;
   onRetry: () => void;
   /** Leaves without saving. Only for saved solves. */
   onClose: () => void;
 }
 
-export function SolveDialog({ solve, saved, decimals, onSave, onDelete, onRetry, onClose }: Props) {
+export function SolveDialog({ solve, saved, decimals, onSave, onStatus, onDelete, onRetry, onClose }: Props) {
   const [times, setTimes] = useState<Times>(solve);
   const [status, setStatus] = useState(solve.status);
   const unsplit = times.recognitionMs === undefined;
@@ -102,7 +111,7 @@ export function SolveDialog({ solve, saved, decimals, onSave, onDelete, onRetry,
       </div>
 
       <div className="grid gap-2 text-center">
-        <p className="text-6xl leading-none font-semibold tabular-nums">{status === 'DNF' ? 'DNF' : formatMs(times.totalMs, decimals)}</p>
+        <p className={`text-6xl leading-none font-semibold tabular-nums ${status === 'misrecognised' || status === 'misdetected' ? 'text-mut line-through decoration-4' : ''}`}>{status === 'DNF' ? 'DNF' : formatMs(times.totalMs, decimals)}</p>
         {editing ? (
           <div className="grid grid-cols-2 gap-3">
             {field('recognitionMs', 'Recognition')}
@@ -151,20 +160,26 @@ export function SolveDialog({ solve, saved, decimals, onSave, onDelete, onRetry,
         hideLabel
         options={STATUSES.map((value) => ({ value, text: STATUS_TEXT[value] }))}
         isOn={(s) => s === status}
-        onPick={setStatus}
-      />
+        onPick={(next) => {
+          setStatus(next);
+          // Times still wait for Save, so that half-typed numbers are never stored.
+          onStatus?.({ ...solve, status: next });
+        }}
+      >
+        <span role="status">{STATUS_EFFECT[status]}</span>
+      </Choice>
 
       <div className="grid grid-cols-2 gap-2">
-        <button type="button" className="btn" disabled={editing} onClick={() => setEditing(true)}>
+        <button type="button" className="max-sm:px-2 btn" disabled={editing} onClick={() => setEditing(true)}>
           Edit time{!saved && ' (E)'}
         </button>
-        <button type="button" className="btn" onClick={onRetry}>
+        <button type="button" className="max-sm:px-2 btn" onClick={onRetry}>
           Retry{!saved && ' (R)'}
         </button>
-        <button type="button" className="btn text-bad" onClick={onDelete}>
+        <button type="button" className="max-sm:px-2 btn text-bad" onClick={onDelete}>
           Delete{!saved && ' (Del)'}
         </button>
-        <button type="button" className="btn-main" onClick={submit}>
+        <button type="button" className="max-sm:px-2 btn-main" onClick={submit}>
           {saved ? 'Save changes' : 'Keep (Enter)'}
         </button>
       </div>

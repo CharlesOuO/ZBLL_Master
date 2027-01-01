@@ -13,7 +13,7 @@ import { load } from '../core/audioDetection/trials';
 import { microphoneAllowed, useMicrophone } from '../core/audioDetection/useMicrophone';
 import { algorithmFrom, caseById, CASES, pickCase, scrambleFor, type Angle, type ZbllCase } from '../core/cube/cases';
 import { newId } from '../core/id';
-import { mainAlgorithm, profileId, type Library } from '../core/library/library';
+import { mainAlgorithm, profileId, setKnownMs, type Library } from '../core/library/library';
 import { useLibrary } from '../core/library/useLibrary';
 import { pickWeighted, smartWeights } from '../core/stats/training';
 import { KEYS, loadTimerSettings, useStored, type TimerSettings } from '../core/settings';
@@ -32,7 +32,6 @@ export interface Drill {
   ids: string[];
   /** Cases that need it come up more often. */
   smart?: boolean;
-  randomAngle?: boolean;
   /** Id of the first case. The timer opens before past solves are loaded, so it is chosen beforehand. */
   first?: string;
 }
@@ -47,7 +46,8 @@ function nextTask(s: TimerSettings, library: Library, drill: Drill | null, solve
   const first = previous === undefined && drill?.first ? caseById(drill.first) : undefined;
   const c = first ?? (drill?.smart ? pickWeighted(pool, smartWeights(pool, mine, profile, Date.now()), last) : pickCase(pool, last));
   if (!c) return null;
-  const angle = drill?.randomAngle ? (Math.floor(Math.random() * 4) as Angle) : s.angles[c.set];
+  // Any side, as in a real solve. The chosen viewing angles are only for pictures and algorithms.
+  const angle = Math.floor(Math.random() * 4) as Angle;
   return { case: c, angle, scramble: scrambleFor(c, angle) };
 }
 
@@ -84,7 +84,7 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
   const [device, setDevice] = useStored(KEYS.device, () => load(KEYS.device, ''));
   const ignoreMs = useMemo(() => load(KEYS.ignore, 200), []);
   const { solves, loaded, failed, put, remove } = useSolves();
-  const [library] = useLibrary();
+  const [library, setLibrary] = useLibrary();
   const [task, setTask] = useState(() => (again && taskOf(again)) ?? nextTask(settings, library, drill, []));
   const [panel, setPanel] = useState<Panel>(null);
   const [undo, setUndo] = useState<{ text: string; run: () => void } | null>(
@@ -244,7 +244,6 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
           <>
             <p className="font-medium">
               Drilling {drill.name}
-              {drill.randomAngle && ', random angle'}
             </p>
             <button
               type="button"
@@ -337,6 +336,8 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
           onChange={change}
           dark={dark}
           onDark={onDark}
+          knownMs={library.profiles[profileId(settings.mode, settings.hand)].knownMs}
+          onKnownMs={(ms) => setLibrary((lib) => setKnownMs(lib, profileId(settings.mode, settings.hand), ms))}
           config={config}
           onConfig={setConfig}
           offsetMs={offsetMs}
@@ -393,6 +394,14 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
             setTask(nextTask(settings, library, drill, [...solves, solve], task));
             setPanel(null);
           }}
+          onStatus={
+            panel.name === 'edit'
+              ? (solve) => {
+                  put(solve);
+                  setPanel({ name: 'edit', solve });
+                }
+              : undefined
+          }
           onDelete={() => {
             const { solve, name } = panel;
             if (name === 'edit') {

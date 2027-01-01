@@ -18,7 +18,6 @@ interface Props {
 
 /** Ways to practise that leave the selection alone. */
 export function TrainingTab({ solves, stats, profile, settings, onDrill }: Props) {
-  const [randomAngle, setRandomAngle] = useState(false);
   const [now] = useState(Date.now);
   const selected = new Set(profile.selected);
   const pool = CASES.filter((c) => selected.has(c.id));
@@ -30,7 +29,7 @@ export function TrainingTab({ solves, stats, profile, settings, onDrill }: Props
   const modes: { name: string; text: ReactNode; cases: ZbllCase[]; empty: string; smart?: boolean; pictures?: boolean }[] = [
     {
       name: 'Smart training',
-      text: 'Your selected cases. The ones you are still learning, solve slowly, get wrong or have not seen for a while come up more often.',
+      text: 'Your selected cases. The ones you are not familiar with, solve slowly, get wrong or have not seen for a while come up more often.',
       cases: pool,
       empty: noCases,
       smart: true,
@@ -58,13 +57,6 @@ export function TrainingTab({ solves, stats, profile, settings, onDrill }: Props
 
   return (
     <div className="grid gap-5">
-      <label className="flex min-h-11 w-fit cursor-pointer items-center gap-3">
-        <input type="checkbox" checked={randomAngle} onChange={(e) => setRandomAngle(e.target.checked)} className="size-5 flex-none accent-ink" />
-        <span>
-          <span className="block font-medium">Random viewing angle</span>
-          <span className="text-sm text-mut">Show cases from any side, not only the angle you chose.</span>
-        </span>
-      </label>
       <ul className="border-t border-line">
         {modes.map((m) => (
           <li key={m.name} className="grid gap-3 border-b border-line py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-center">
@@ -86,7 +78,7 @@ export function TrainingTab({ solves, stats, profile, settings, onDrill }: Props
               aria-label={`Start ${m.name.toLowerCase()}`}
               disabled={!m.cases.length}
               className={`${m.smart ? 'btn-main' : 'btn'} justify-self-start`}
-              onClick={() => onDrill({ name: m.name.toLowerCase(), ids: m.cases.map((c) => c.id), smart: m.smart, randomAngle, first: m.smart ? pickWeighted(pool, smartWeights(pool, solves, profile, now))?.id : undefined })}
+              onClick={() => onDrill({ name: m.name.toLowerCase(), ids: m.cases.map((c) => c.id), smart: m.smart, first: m.smart ? pickWeighted(pool, smartWeights(pool, solves, profile, now))?.id : undefined })}
             >
               Start
             </button>

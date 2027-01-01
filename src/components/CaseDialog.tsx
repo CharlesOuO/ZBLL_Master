@@ -7,8 +7,9 @@ import {
   algorithmsOf,
   averages,
   checkAlgorithm,
-  FAMILIARITY,
-  familiarityOf,
+  isFamiliar,
+  FAMILIAR_MIN,
+  meanOf,
   mainAlgorithm,
   removeCustom,
   setPreference,
@@ -17,9 +18,9 @@ import {
 } from '../core/library/library';
 import { formatMs } from '../core/solves/solve';
 import { CaseImage } from './CaseImage';
-import { Choice, IconButton } from './Controls';
+import { IconButton } from './Controls';
 import { Dialog } from './Dialog';
-import { FAMILIARITY_TEXT, FamiliarityDot } from './FamiliarityDot';
+import { FamiliarityDot, familiarityText } from './FamiliarityDot';
 import { CloseIcon } from './icons';
 
 interface Props {
@@ -29,6 +30,8 @@ interface Props {
   profile: ProfileId;
   /** Show mirrored algorithms first. */
   mirroredFirst: boolean;
+  /** Latest times that familiarity is judged by. */
+  recent: number[];
   averages: ReturnType<typeof averages>;
   decimals: number;
   onChange: (update: (lib: Library) => Library) => void;
@@ -36,23 +39,26 @@ interface Props {
   onClose: () => void;
 }
 
-export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, averages: avg, decimals, onChange, onDrill, onClose }: Props) {
-  const [filter, setFilter] = useState('All');
+export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, recent, averages: avg, decimals, onChange, onDrill, onClose }: Props) {
+  /** Shows every algorithm although a main one was chosen. */
+  const [changing, setChanging] = useState(false);
   const [input, setInput] = useState('');
   const [message, setMessage] = useState<{ text: string; bad?: boolean; undo?: () => void } | null>(null);
 
   const pref = library.profiles[profile].cases[c.id] ?? {};
-  const level = familiarityOf(library.profiles[profile], c);
+  const { knownMs } = library.profiles[profile];
+  const known = library.profiles[profile].selected.includes(c.id);
+  const familiar = isFamiliar(recent, knownMs);
   const main = mainAlgorithm(library, profile, c);
-  const saved = pref.saved ?? [];
   const custom = library.custom[c.id] ?? [];
   const mirrored = mirroredAlgorithms(c);
   const partner = mirrorCase(c);
   const listed = algorithmsOf(library, c);
-  const all = mirroredFirst ? [...mirrored, ...listed.filter((a) => !mirrored.includes(a))] : listed;
-  const filters = ['All', ...new Set(all.map(layersOf)), ...(saved.length ? ['Saved'] : [])];
-  const active = filters.includes(filter) ? filter : 'All';
-  const shown = all.filter((a) => active === 'All' || (active === 'Saved' ? saved.includes(a) : layersOf(a) === active));
+  const sources = [custom, c.trainer, ...(mirroredFirst ? [mirrored, c.generated] : [c.generated, mirrored])];
+  const all = [...new Set([...sources.flat(), ...listed])];
+  const chosen = pref.main !== undefined && all.includes(pref.main);
+  const open = !chosen || changing;
+  const shown = open ? all : [main];
   const prefer = (change: typeof pref) => {
     // Undo restores the library as it was, so it must not outlive a later change.
     setMessage(null);
@@ -63,7 +69,6 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, av
     const result = checkAlgorithm(library, c, input);
     if (!result.ok) return setMessage({ text: result.reason, bad: true });
     onChange((lib) => addCustom(lib, c.id, result.text));
-    setFilter('All');
     setInput('');
     setMessage({ text: `Checked and added: ${result.text}` });
   };
@@ -91,14 +96,20 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, av
       <div className="flex flex-wrap items-center gap-5">
         <CaseImage case={c} angle={angle} size={128} />
         <div className="grid flex-[1_1_240px] gap-2">
-          <span className="text-sm text-mut">Familiarity</span>
-          <div role="group" aria-label="Familiarity" className="grid grid-cols-2 gap-2">
-            {FAMILIARITY.map((f) => (
-              <button key={f} type="button" aria-pressed={f === level} className="btn flex items-center gap-2" onClick={() => prefer({ familiarity: f })}>
-                <FamiliarityDot level={f} />
-                {FAMILIARITY_TEXT[f]}
-              </button>
-            ))}
+          <div className="pl-4">
+            <p className="text-sm text-mut">Familiarity</p>
+            <p className="flex items-center gap-2 text-lg font-semibold">
+              {known && <FamiliarityDot familiar={familiar} />}
+              {known ? familiarityText(familiar) : 'Not ticked as known'}
+            </p>
+            <p className="text-sm text-mut">
+              {recent.length === 0
+                ? 'No valid solves yet.'
+                : recent.length < FAMILIAR_MIN
+                  ? `${recent.length} of ${FAMILIAR_MIN} solves needed.`
+                  : `Latest ${recent.length} average ${formatMs(meanOf(recent), decimals)} s.`}{' '}
+              {knownMs === undefined ? 'Enter a time under Familiar in the timer’s settings to judge it.' : `Familiar is under ${knownMs / 1000} s.`}
+            </p>
           </div>
           <dl className="grid grid-cols-2 gap-2 text-sm text-mut">
             {(['recognitionMs', 'executionMs'] as const).map((part) => (
@@ -112,11 +123,15 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, av
       </div>
 
       <section className="grid gap-2">
-        <h3 className="text-lg font-semibold">Algorithms</h3>
-        {mirroredFirst && <p className="text-sm text-mut">Mirrored algorithms come first because they suit your main hand. Your main algorithm stays as you set it.</p>}
-        {filters.length > 2 && (
-          <Choice label="Filter algorithms" hideLabel options={filters.map((value) => ({ value, text: value }))} isOn={(f) => f === active} onPick={setFilter} />
-        )}
+        <div className="flex min-h-11 items-center justify-between gap-3">
+          <h3 className="text-lg font-semibold">{open ? 'Algorithms' : 'Main algorithm'}</h3>
+          {chosen && (
+            <button type="button" className="btn relative min-h-8 px-3 py-1 text-sm after:absolute after:-inset-1.5" aria-expanded={open} onClick={() => setChanging(!changing)}>
+              {open ? 'Show only main' : 'Change main'}
+            </button>
+          )}
+        </div>
+        {open && mirroredFirst && <p className="text-sm text-mut">Mirrored algorithms come before the generated ones because they suit your main hand.</p>}
         <ul className="grid gap-2">
           {shown.map((a) => (
             <li key={a} className={`grid gap-2 rounded-xl border-2 px-3 py-2.5 ${a === main ? 'border-ink' : 'border-line'}`}>
@@ -124,82 +139,94 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, av
                 <p className="font-medium [word-spacing:0.2em]">{algorithmFrom(c, a, angle)}</p>
                 <p className="text-sm text-mut">
                   {moveCount(a)} moves, {layersOf(a)}
-                  {custom.includes(a) ? ', yours' : mirrored.includes(a) && `, mirrored from ${partner === c ? 'this case' : partner.name}`}
+                  {custom.includes(a) ? ', yours' : c.trainer.includes(a) ? ', ZBLL Trainer' : mirrored.includes(a) && `, mirrored from ${partner === c ? 'this case' : partner.name}`}
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <button type="button" aria-pressed={a === main} className="btn" onClick={() => prefer({ main: a })}>
-                  {a === main ? 'Main' : 'Set as main'}
-                </button>
-                <button
-                  type="button"
-                  aria-pressed={saved.includes(a)}
-                  className="btn"
-                  onClick={() => prefer({ saved: saved.includes(a) ? saved.filter((x) => x !== a) : [...saved, a] })}
-                >
-                  {saved.includes(a) ? 'Saved' : 'Save'}
-                </button>
-                {custom.includes(a) && (
-                  <>
-                    <button type="button" className="btn" onClick={() => mirror(a)}>
-                      Mirror
-                    </button>
-                    <button type="button" className="btn text-bad" onClick={() => remove(a)}>
-                      Remove
-                    </button>
-                  </>
-                )}
-              </div>
+              {open && (
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    aria-pressed={a === main}
+                    className="btn"
+                    onClick={() => {
+                      prefer({ main: a });
+                      setChanging(false);
+                    }}
+                  >
+                    {a === main ? 'Main' : 'Set as main'}
+                  </button>
+                  {custom.includes(a) && (
+                    <>
+                      <button type="button" className="btn" onClick={() => mirror(a)}>
+                        Mirror
+                      </button>
+                      <button type="button" className="btn text-bad" onClick={() => remove(a)}>
+                        Remove
+                      </button>
+                    </>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
+        {open && (
+          <p className="text-sm text-mut">
+            ZBLL Trainer algorithms come from the project by Roman Strakhov.{' '}
+            <a href="licenses/zbll-trainer.txt" target="_blank" rel="noreferrer" className="underline">
+              Licence
+            </a>
+          </p>
+        )}
       </section>
 
-      <form
-        className="grid gap-1.5"
-        onSubmit={(e) => {
-          e.preventDefault();
-          add();
-        }}
-      >
-        <label htmlFor="own" className="font-medium">
-          Add your own algorithm
-        </label>
-        <div className="flex gap-2">
-          <input
-            id="own"
-            className="field min-w-0"
-            value={input}
-            onChange={(e) => {
-              setInput(e.target.value);
-              setMessage(null);
-            }}
-            placeholder="R U R' U R U2 R'"
-            autoComplete="off"
-            autoCapitalize="off"
-            spellCheck={false}
-            aria-describedby="own-help"
-          />
-          <button type="submit" className="btn flex-none" disabled={!input.trim()}>
-            Check and add
-          </button>
-        </div>
-        <p id="own-help" role="status" className={`text-sm ${message?.bad ? 'text-bad' : 'text-mut'}`}>
-          {message?.text ?? 'Checks that it solves this case. The first top turn is added for you.'}
-          {message?.undo && (
-            <button
-              type="button"
-              className="ml-2 min-h-8 font-medium text-rec underline underline-offset-4"
-              onClick={() => {
-                message.undo!();
+      {open && (
+        <form
+          className="grid gap-1.5"
+          onSubmit={(e) => {
+            e.preventDefault();
+            add();
+          }}
+        >
+          <label htmlFor="own" className="font-medium">
+            Add your own algorithm
+          </label>
+          <div className="flex gap-2">
+            <input
+              id="own"
+              className="field min-w-0"
+              value={input}
+              onChange={(e) => {
+                setInput(e.target.value);
                 setMessage(null);
               }}
-            >
-              Undo
+              placeholder="R U R' U R U2 R'"
+              autoComplete="off"
+              autoCapitalize="off"
+              spellCheck={false}
+              aria-describedby="own-help"
+            />
+            <button type="submit" className="btn flex-none" disabled={!input.trim()}>
+              Check and add
             </button>
-          )}
-        </p>
-      </form>
+          </div>
+          <p id="own-help" role="status" className={`text-sm ${message?.bad ? 'text-bad' : 'text-mut'}`}>
+            {message?.text ?? 'Checks that it solves this case. The first top turn is added for you.'}
+            {message?.undo && (
+              <button
+                type="button"
+                className="ml-2 min-h-8 font-medium text-rec underline underline-offset-4"
+                onClick={() => {
+                  message.undo!();
+                  setMessage(null);
+                }}
+              >
+                Undo
+              </button>
+            )}
+          </p>
+        </form>
+      )}
 
       <label className="grid gap-1.5">
         <span className="font-medium">Recognition notes</span>

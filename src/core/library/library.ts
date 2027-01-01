@@ -3,21 +3,19 @@ import { mirroredAlgorithms } from '../cube/mirror';
 import { parseAlgorithm, withoutSetup } from '../cube/notation';
 import type { Hand, Solve, SolveMode } from '../solves/solve';
 
-export const FAMILIARITY = ['new', 'learning', 'known', 'mastered'] as const;
-export type Familiarity = (typeof FAMILIARITY)[number];
-
 /** What one profile remembers about one case. Missing fields mean the default. */
 export interface CasePreference {
-  familiarity?: Familiarity;
   /** Text of the main algorithm. */
   main?: string;
   saved?: string[];
   notes?: string;
 }
 export interface Profile {
-  /** Ids of the cases to practise. */
+  /** Ids of the cases the user knows and practises. */
   selected: string[];
   cases: Record<string, CasePreference>;
+  /** A known case whose average is below this is familiar. Without it no case is. */
+  knownMs?: number;
 }
 export type ProfileId = `${SolveMode}-${Hand}`;
 
@@ -42,7 +40,7 @@ export function createLibrary(stored: Partial<Library> | null, sets: readonly Se
   };
 }
 
-/** Generated, mirrored and own algorithms, in that order. */
+/** Published, generated, mirrored and own algorithms, in that order. */
 export const algorithmsOf = (lib: Library, c: ZbllCase) => [...new Set([...c.algorithms, ...mirroredAlgorithms(c), ...(lib.custom[c.id] ?? [])])];
 
 /**
@@ -53,14 +51,27 @@ export const prefersMirrored = (mode: SolveMode, hand: Hand) => (mode === 'OH') 
 
 export const mainAlgorithm = (lib: Library, id: ProfileId, c: ZbllCase) => lib.profiles[id].cases[c.id]?.main ?? c.algorithms[0];
 
-export const familiarityOf = (p: Profile, c: ZbllCase): Familiarity => p.cases[c.id]?.familiarity ?? 'new';
-export const learnedCount = (p: Profile) =>
-  CASES.filter((c) => ['known', 'mastered'].includes(familiarityOf(p, c))).length;
+/** Familiarity looks at this many latest valid solves of a case, and needs at least a few. */
+export const FAMILIAR_WINDOW = 5;
+export const FAMILIAR_MIN = 3;
+
+/** Latest valid total times by case. @param solves of one profile, oldest first */
+export function recentTimes(solves: readonly Solve[]): Map<string, number[]> {
+  const times = new Map<string, number[]>();
+  for (const s of solves) if (s.status === 'valid') times.set(s.caseId, [...(times.get(s.caseId) ?? []), s.totalMs].slice(-FAMILIAR_WINDOW));
+  return times;
+}
+export const meanOf = (times: readonly number[]) => times.reduce((a, b) => a + b, 0) / times.length;
+
+export const isFamiliar = (times: readonly number[] | undefined, limitMs: number | undefined) =>
+  limitMs !== undefined && !!times && times.length >= FAMILIAR_MIN && meanOf(times) < limitMs;
 
 const withProfile = (lib: Library, id: ProfileId, change: Partial<Profile>): Library => ({
   ...lib,
   profiles: { ...lib.profiles, [id]: { ...lib.profiles[id], ...change } },
 });
+
+export const setKnownMs = (lib: Library, id: ProfileId, knownMs: number | undefined) => withProfile(lib, id, { knownMs });
 
 export const setPreference = (lib: Library, id: ProfileId, caseId: string, change: CasePreference): Library => {
   const { cases } = lib.profiles[id];

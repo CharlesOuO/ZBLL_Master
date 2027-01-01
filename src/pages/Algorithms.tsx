@@ -2,10 +2,10 @@ import { useMemo, useState } from 'react';
 import { CaseDialog } from '../components/CaseDialog';
 import { CaseImage } from '../components/CaseImage';
 import { Choice } from '../components/Controls';
-import { FAMILIARITY_TEXT, FamiliarityDot } from '../components/FamiliarityDot';
+import { FamiliarityDot, familiarityText, KnownBar } from '../components/FamiliarityDot';
 import { Nav } from '../components/Nav';
 import { CASES, groupsOf, SETS, type Angle, type SetName, type ZbllCase } from '../core/cube/cases';
-import { averages, FAMILIARITY, familiarityOf, learnedCount, prefersMirrored, profileId, setSelected } from '../core/library/library';
+import { averages, isFamiliar, prefersMirrored, profileId, recentTimes, setSelected } from '../core/library/library';
 import { useLibrary } from '../core/library/useLibrary';
 import { KEYS, loadTimerSettings, useStored } from '../core/settings';
 import { useSolves } from '../core/solves/useSolves';
@@ -14,7 +14,7 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
   const [settings, setSettings] = useStored(KEYS.timer, loadTimerSettings);
   const [library, setLibrary] = useLibrary();
   const { solves } = useSolves();
-  const [set, setSet] = useState<SetName>('U');
+  const [set, setSet] = useState<SetName | 'All'>('U');
   const [group, setGroup] = useState(() => groupsOf('U')[0]);
   const [open, setOpen] = useState<ZbllCase | null>(null);
 
@@ -22,19 +22,69 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
   const id = profileId(mode, hand);
   const profile = library.profiles[id];
   const selected = useMemo(() => new Set(profile.selected), [profile.selected]);
-  const angle = settings.angles[set];
-  const inSet = CASES.filter((c) => c.set === set);
-  const inGroup = inSet.filter((c) => c.group === group);
+  const inSet = set === 'All' ? CASES : CASES.filter((c) => c.set === set);
   const count = (cases: readonly ZbllCase[]) => cases.filter((c) => selected.has(c.id)).length;
-  const learned = learnedCount(profile);
-  const percent = `${((learned / CASES.length) * 100).toFixed(1)}%`;
+  const times = useMemo(() => recentTimes(solves.filter((s) => s.mode === mode && s.hand === hand)), [solves, mode, hand]);
+  const familiar = (c: ZbllCase) => isFamiliar(times.get(c.id), profile.knownMs);
+  const known = inSet.filter((c) => selected.has(c.id));
+  const familiarCount = known.filter(familiar).length;
 
-  const selectAll = (cases: ZbllCase[], name: string) => {
+  const selectAll = (cases: readonly ZbllCase[], name: string) => {
     const all = count(cases) === cases.length;
     return (
       <button type="button" className="btn" onClick={() => setLibrary((lib) => setSelected(lib, id, cases, !all))}>
         {all ? 'Clear' : 'Select'} all {name}
       </button>
+    );
+  };
+
+  const groupSection = (of: SetName, g: string) => {
+    const all = set === 'All';
+    const Heading = all ? 'h3' : 'h2';
+    const inGroup = CASES.filter((c) => c.set === of && c.group === g);
+    return (
+      <section key={g} className="grid gap-4">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <Heading className="text-lg font-semibold tabular-nums">
+            {all ? g : `${of} ${g}`}: {count(inGroup)} of {inGroup.length} known
+          </Heading>
+          <div className="flex flex-wrap gap-2">
+            {!all && selectAll(inSet, of)}
+            {selectAll(inGroup, all ? `${of} ${g}` : g)}
+          </div>
+        </div>
+        <ul className="grid grid-cols-3 gap-x-5 gap-y-5 pt-2.5 sm:grid-cols-4 md:grid-cols-6 lg:gap-x-7 lg:gap-y-7">
+          {inGroup.map((c) => {
+            const on = selected.has(c.id);
+            const state = on ? familiarityText(familiar(c)) : 'Not known';
+            return (
+              <li key={c.id} className="relative">
+                <button type="button" aria-label={`Open ${c.name}${on ? `, ${state}` : ''}`} onClick={() => setOpen(c)} className="group grid w-full gap-1.5 rounded-xl pb-1">
+                  <span className={`block transition-opacity [&>svg]:h-auto [&>svg]:w-full ${on ? 'group-hover:opacity-85' : 'opacity-35 group-hover:opacity-70'}`}>
+                    <CaseImage case={c} angle={settings.angles[c.set]} size={120} />
+                  </span>
+                  <span className={`text-center tabular-nums ${on ? 'font-medium' : 'text-mut'}`}>#{String(c.number).padStart(2, '0')}</span>
+                </button>
+                {/* The circle sits on the corner of the picture, with room around it for a finger. */}
+                <label title={state} className="absolute -top-[19px] -right-[19px] grid size-11 cursor-pointer place-items-center">
+                  <input
+                    type="checkbox"
+                    aria-label={`I know ${c.name}`}
+                    checked={on}
+                    onChange={() => setLibrary((lib) => setSelected(lib, id, [c], !on))}
+                    className={`col-start-1 row-start-1 size-[26px] cursor-pointer appearance-none rounded-full ring-3 ring-bg ${on ? (familiar(c) ? 'bg-exe' : 'bg-[#eab308]') : 'border-2 border-mut bg-bg'}`}
+                  />
+                  {on && (
+                    <svg aria-hidden="true" viewBox="0 0 14 14" className="pointer-events-none col-start-1 row-start-1 size-3.5">
+                      <path d="M2.5 7.5l3 3 6-7" fill="none" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                  )}
+                </label>
+              </li>
+            );
+          })}
+        </ul>
+      </section>
     );
   };
 
@@ -51,103 +101,79 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
         <div className="grid gap-2">
           <p className="flex flex-wrap justify-between gap-x-4 tabular-nums">
             <span>
-              Learned <b className="font-semibold">{learned}</b> / {CASES.length}
+              {set === 'All' ? '' : `${set} `}Known <b className="font-semibold">{known.length}</b> / {inSet.length}
             </span>
-            <span>{percent}</span>
+            <span>{((known.length / inSet.length) * 100).toFixed(1)}%</span>
           </p>
-          <div className="h-2 rounded bg-soft" aria-hidden="true">
-            <div className="h-2 rounded bg-ink" style={{ width: percent }} />
-          </div>
-          <p className="text-sm text-mut tabular-nums">{selected.size} selected for practice</p>
+          <KnownBar familiar={familiarCount} known={known.length} all={inSet.length} />
+          <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-mut tabular-nums">
+            {[false, true].map((f) => (
+              <span key={String(f)} className="inline-flex items-center gap-1.5">
+                <FamiliarityDot familiar={f} />
+                {familiarityText(f)} {f ? familiarCount : known.length - familiarCount}
+              </span>
+            ))}
+          </p>
+          <p className="text-sm text-mut">Tick the cases you know. The timer practises those.</p>
+          {profile.knownMs === undefined && <p className="text-sm text-mut">To see which are familiar, enter a time under Familiar in the timer’s settings.</p>}
         </div>
 
         <div className="grid gap-3">
           <Choice
             label="Set"
             hideLabel
-            options={SETS.map((value) => ({ value, text: value }))}
+            options={(['All', ...SETS] as const).map((value) => ({ value, text: value }))}
             isOn={(s) => s === set}
             onPick={(s) => {
               setSet(s);
-              setGroup(groupsOf(s)[0]);
+              if (s !== 'All') setGroup(groupsOf(s)[0]);
             }}
           />
-          <Choice label="Group" hideLabel options={groupsOf(set).map((value) => ({ value, text: value }))} isOn={(g) => g === group} onPick={setGroup} />
+          {set !== 'All' && <Choice label="Group" hideLabel options={groupsOf(set).map((value) => ({ value, text: value }))} isOn={(g) => g === group} onPick={setGroup} />}
         </div>
 
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
-          <div>
-            <p className="font-medium">{set} viewing angle</p>
-            <p className="text-sm text-mut">Pictures, algorithms and scrambles follow it.</p>
-          </div>
-          <div role="group" aria-label={`${set} viewing angle`} className="flex gap-2">
-            {(set === 'H' ? [0, 1] : [0, 1, 2, 3]).map((a) => (
-              <button
-                key={a}
-                type="button"
-                aria-label={`${set} angle ${a + 1}`}
-                aria-pressed={angle === a}
-                onClick={() => setSettings({ ...settings, angles: { ...settings.angles, [set]: a as Angle } })}
-                className="rounded-xl border-[3px] border-line p-1 aria-pressed:border-ink"
-              >
-                <CaseImage case={inSet[0]} angle={a as Angle} size={48} pattern />
-              </button>
-            ))}
-          </div>
-        </div>
-
-        <section className="grid gap-4">
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <h2 className="text-lg font-semibold tabular-nums">
-              {set} {group}: {count(inGroup)} of {inGroup.length} selected
-            </h2>
-            <div className="flex flex-wrap gap-2">
-              {selectAll(inSet, set)}
-              {selectAll(inGroup, group)}
+        {set !== 'All' && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <div>
+              <p className="font-medium">{set} viewing angle</p>
+              <p className="text-sm text-mut">For the pictures and algorithms here. Scrambles come from a random side.</p>
+            </div>
+            <div role="group" aria-label={`${set} viewing angle`} className="flex gap-2">
+              {(set === 'H' ? [0, 1] : [0, 1, 2, 3]).map((a) => (
+                <button
+                  key={a}
+                  type="button"
+                  aria-label={`${set} angle ${a + 1}`}
+                  aria-pressed={settings.angles[set] === a}
+                  onClick={() => setSettings({ ...settings, angles: { ...settings.angles, [set]: a as Angle } })}
+                  className="rounded-xl border-[3px] border-line p-1 aria-pressed:border-ink"
+                >
+                  <CaseImage case={inSet[0]} angle={a as Angle} size={48} pattern />
+                </button>
+              ))}
             </div>
           </div>
-          <ul className="grid grid-cols-[repeat(auto-fill,minmax(100px,1fr))] gap-3">
-            {inGroup.map((c) => {
-              const on = selected.has(c.id);
-              const level = familiarityOf(profile, c);
+        )}
+
+        {set === 'All'
+          ? SETS.map((x) => {
+              const cases = CASES.filter((c) => c.set === x);
               return (
-                <li key={c.id} className={`rounded-[14px] border-2 px-2 pt-1 pb-2.5 ${on ? 'border-ink' : 'border-line'}`}>
-                  <div className="flex items-center justify-between">
-                    <label className="-ml-1.5 grid size-11 cursor-pointer place-items-center">
-                      <input
-                        type="checkbox"
-                        aria-label={`Practise ${c.name}`}
-                        checked={on}
-                        onChange={() => setLibrary((lib) => setSelected(lib, id, [c], !on))}
-                        className="size-5 cursor-pointer accent-ink"
-                      />
-                    </label>
-                    <span title={FAMILIARITY_TEXT[level]} className="mr-1.5">
-                      <FamiliarityDot level={level} />
-                    </span>
+                <section key={x} aria-label={`Set ${x}`} className="grid gap-7 border-t-2 border-ink pt-5 not-first-of-type:mt-8">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <h2 className="flex items-baseline gap-3 text-[32px] leading-tight font-bold">
+                      {x}
+                      <span className="text-base font-normal text-mut tabular-nums">
+                        {count(cases)} of {cases.length} known
+                      </span>
+                    </h2>
+                    {selectAll(cases, x)}
                   </div>
-                  <button
-                    type="button"
-                    aria-label={`Open ${c.name}, ${FAMILIARITY_TEXT[level]}`}
-                    onClick={() => setOpen(c)}
-                    className="grid w-full justify-items-center gap-1.5 rounded-lg hover:bg-soft"
-                  >
-                    <CaseImage case={c} angle={angle} size={80} />
-                    <span className="font-medium tabular-nums">#{String(c.number).padStart(2, '0')}</span>
-                  </button>
-                </li>
+                  {groupsOf(x).map((g) => groupSection(x, g))}
+                </section>
               );
-            })}
-          </ul>
-          <p className="flex flex-wrap gap-x-5 gap-y-1 text-sm text-mut">
-            {FAMILIARITY.map((f) => (
-              <span key={f} className="inline-flex items-center gap-1.5">
-                <FamiliarityDot level={f} />
-                {FAMILIARITY_TEXT[f]}
-              </span>
-            ))}
-          </p>
-        </section>
+            })
+          : groupSection(set, group)}
       </main>
       <Nav current="Algorithms" />
 
@@ -155,10 +181,11 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
         <CaseDialog
           key={open.id}
           case={open}
-          angle={angle}
+          angle={settings.angles[open.set]}
           library={library}
           profile={id}
           mirroredFirst={prefersMirrored(mode, hand)}
+          recent={times.get(open.id) ?? []}
           averages={averages(solves, open.id, mode, hand)}
           decimals={settings.decimals}
           onChange={setLibrary}

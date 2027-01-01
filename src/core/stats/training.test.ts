@@ -9,7 +9,7 @@ const now = 1e12;
 const DAY = 864e5;
 const pool = CASES.slice(0, 4);
 const [a, b, c, d] = pool;
-const profile = (cases: Profile['cases'] = {}): Profile => ({ selected: [], cases });
+const profile = (knownMs?: number): Profile => ({ selected: [], cases: {}, knownMs });
 const some = (x: { id: string }, n: number, totalMs: number, daysAgo = 0, p: Partial<Solve> = {}) =>
   Array.from({ length: n }, () => ({ caseId: x.id, status: 'valid', recognitionMs: totalMs / 4, executionMs: (totalMs * 3) / 4, totalMs, timestamp: now - daysAgo * DAY, ...p }) as Solve);
 
@@ -22,7 +22,7 @@ describe('smart training', () => {
     expect(even.get(d.id)! > even.get(a.id)!).toBe(true); // never practised
     expect(w([...base.slice(5), ...some(a, 5, 4000)]).get(a.id)).toBe(even.get(a.id)! * 2); // slow
     expect(w([...base.slice(5), ...some(a, 5, 2000, 30)]).get(a.id)).toBe(even.get(a.id)! * 2); // long ago
-    expect(w(base, profile({ [a.id]: { familiarity: 'mastered' } })).get(a.id)).toBe(even.get(a.id)! / 2);
+    expect(w(base, profile(2500)).get(a.id)).toBe(even.get(a.id)! / 2);
     expect(w([...base, ...some(a, 5, 2000, 0, { status: 'DNF' })]).get(a.id)).toBe(even.get(a.id)! * 1.5); // mistakes
     expect(w([...base, ...some(a, 5, 2000, 0, { status: 'misdetected' })]).get(a.id)).toBe(even.get(a.id)); // not the solver's fault
   });
