@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Slider } from '../components/Controls';
+import { Shortcut, Slider } from '../components/Controls';
 import { download } from '../core/download';
 import { newId } from '../core/id';
 import { KEYS } from '../core/settings';
@@ -240,7 +240,7 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
                         ? 'Listening. Make one turn.'
                         : phase.name === 'review'
                           ? 'Turn detected. Was that your first turn?'
-                          : 'Hold the cube, press Space, then make one turn.'}
+                          : 'Hold the cube, start a trial, then make one turn.'}
                 </p>
               </>
             )}
@@ -254,7 +254,8 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
               {engine && (phase.name === 'idle' || phase.name === 'quietDone') && (
                 <>
                   <button ref={startButton} type="button" data-shortcuts className="btn-main" disabled={!ready} onClick={(e) => arm(e.timeStamp)}>
-                    Start trial (Space)
+                    Start trial
+                    <Shortcut>Space</Shortcut>
                   </button>
                   <button
                     type="button"
@@ -273,7 +274,8 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
               )}
               {(phase.name === 'armed' || phase.name === 'quiet') && (
                 <button type="button" className="btn" onClick={() => go({ name: 'idle' })}>
-                  Cancel (Esc)
+                  Cancel
+                  <Shortcut>Esc</Shortcut>
                 </button>
               )}
             </div>
@@ -295,7 +297,8 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
                 )}
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" className="btn-main" onClick={() => record('correct')}>
-                    Correct (Enter)
+                    Correct
+                    <Shortcut>Enter</Shortcut>
                   </button>
                   <button type="button" className="btn" onClick={() => go({ name: 'idle' })}>
                     Discard
@@ -370,7 +373,7 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
             Negative moves the detected turn earlier, positive moves it later.
           </Slider>
           <Slider id="ignore" label="Ignore after start" value={ignoreMs} min={0} max={500} step={10} unit=" ms" onChange={setIgnoreMs}>
-            Hides the sound of the key you press to start.
+            Hides the sound of your press at the start.
           </Slider>
           <Slider id="debounce" label="Minimum gap" value={config.debounceMs} min={20} max={300} step={10} unit=" ms" onChange={(v) => change({ debounceMs: v })}>
             Sounds closer together count as one.

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { caseById } from '../core/cube/cases';
 import { editTime, formatMs, STATUSES, type Solve, type SolveStatus, type Times } from '../core/solves/solve';
 import { CaseImage } from './CaseImage';
-import { Choice, IconButton } from './Controls';
+import { Choice, IconButton, Shortcut } from './Controls';
 import { Dialog } from './Dialog';
 import { CloseIcon } from './icons';
 
@@ -171,16 +171,17 @@ export function SolveDialog({ solve, saved, decimals, onSave, onStatus, onDelete
 
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className="max-sm:px-2 btn" disabled={editing} onClick={() => setEditing(true)}>
-          Edit time{!saved && ' (E)'}
+          Edit time{!saved && <Shortcut>E</Shortcut>}
         </button>
         <button type="button" className="max-sm:px-2 btn" onClick={onRetry}>
-          Retry{!saved && ' (R)'}
+          Retry{!saved && <Shortcut>R</Shortcut>}
         </button>
         <button type="button" className="max-sm:px-2 btn text-bad" onClick={onDelete}>
-          Delete{!saved && ' (Del)'}
+          Delete{!saved && <Shortcut>Del</Shortcut>}
         </button>
         <button type="button" className="max-sm:px-2 btn-main" onClick={submit}>
-          {saved ? 'Save changes' : 'Keep (Enter)'}
+          {saved ? 'Save changes' : 'Keep'}
+          {!saved && <Shortcut>Enter</Shortcut>}
         </button>
       </div>
     </Dialog>

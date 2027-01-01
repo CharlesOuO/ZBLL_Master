@@ -17,7 +17,7 @@ const PLACE = {
   right: 'my-0 mr-0 ml-auto h-dvh max-h-none w-[min(380px,100vw)]',
 };
 
-/** Native modal dialog, so focus stays inside and returns afterwards. */
+/** Native modal dialog, so focus stays inside. Afterwards no button has it, so Space starts the timer. */
 export function Dialog({ label, onClose, dismissable = true, side, onKeyDown, onKeyUp, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
@@ -25,7 +25,18 @@ export function Dialog({ label, onClose, dismissable = true, side, onKeyDown, on
     if (!d.open) d.showModal();
     // Focus the panel, not a button: a held Space must not press anything.
     d.focus();
-    return () => d.close();
+    // The click that opened the panel, or one beside it, can take the focus away. Shortcuts need it here.
+    const onBlur = (e: FocusEvent) => {
+      if (e.relatedTarget) return;
+      requestAnimationFrame(() => {
+        if (d.open && document.hasFocus() && document.activeElement === document.body) d.focus();
+      });
+    };
+    d.addEventListener('focusout', onBlur);
+    return () => {
+      d.removeEventListener('focusout', onBlur);
+      d.close();
+    };
   }, []);
   return (
     <dialog

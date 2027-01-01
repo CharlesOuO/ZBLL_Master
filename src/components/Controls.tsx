@@ -81,6 +81,9 @@ export function Slider({ id, label, value, min, max, step = 1, unit, standard, o
   );
 }
 
+/** The keyboard shortcut of a button. Not shown on phones and tablets. */
+export const Shortcut = ({ children }: { children: string }) => <span className="touch:hidden"> ({children})</span>;
+
 export function IconButton({ label, onClick, children }: { label: string; onClick: () => void; children: ReactNode }) {
   return (
     <button type="button" aria-label={label} onClick={onClick} className="grid size-11 flex-none place-items-center rounded-[10px] hover:bg-soft">

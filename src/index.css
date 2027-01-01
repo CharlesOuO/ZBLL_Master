@@ -4,6 +4,8 @@
 @custom-variant short (@media (max-height: 480px));
 /* A small phone held upright. */
 @custom-variant low (@media (max-height: 620px));
+/* Phones and tablets: used with a finger, usually without a keyboard. */
+@custom-variant touch (@media (hover: none) and (pointer: coarse));
 
 @theme inline {
   --color-bg: var(--bg);
