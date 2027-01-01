@@ -1,4 +1,4 @@
-# ZBLL Lab
+# Zbll Master
 
 A personal trainer for the 472 ZBLL cases of the 3×3 cube. It times recognition and execution separately, keeps your algorithms, and shows which cases to practise.
 

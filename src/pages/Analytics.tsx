@@ -376,7 +376,7 @@ function History({ solves, decimals: d, filter, onFilter, put, remove, onRetry }
               type="button"
               className="btn"
               // The mark at the start makes Excel read the file as UTF-8.
-              onClick={() => download(`zbll-lab-solves-${sessionFor(Date.now())}.csv`, 'text/csv', `\ufeff${solvesToCsv(rows)}`)}
+              onClick={() => download(`zbll-master-solves-${sessionFor(Date.now())}.csv`, 'text/csv', `\ufeff${solvesToCsv(rows)}`)}
             >
               Export CSV
             </button>

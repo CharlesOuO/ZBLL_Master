@@ -32,7 +32,7 @@ export function DataSection({ onImported }: { onImported: (notice: ImportNotice)
   const exportAll = () =>
     run(async () => {
       const b = await collectBackup();
-      download(`zbll-lab-backup-${sessionFor(b.exportedAt)}.json`, 'application/json', JSON.stringify(b));
+      download(`zbll-master-backup-${sessionFor(b.exportedAt)}.json`, 'application/json', JSON.stringify(b));
       setMessage({ text: `Backup made with ${solvesText(b.solves.length)}.` });
     });
 

@@ -137,9 +137,9 @@ export function parseBackup(text: string): ParsedBackup {
   try {
     raw = record(JSON.parse(text));
   } catch {
-    return { ok: false, reason: 'This file could not be read. Choose a .json backup made by ZBLL Lab.' };
+    return { ok: false, reason: 'This file could not be read. Choose a .json backup made by Zbll Master.' };
   }
-  if (raw.app !== 'zbll-lab') return { ok: false, reason: 'This is not a ZBLL Lab backup.' };
+  if (raw.app !== 'zbll-lab') return { ok: false, reason: 'This is not a Zbll Master backup.' };
   if (raw.version !== 1) return { ok: false, reason: 'This backup was made by a newer version. Update the app first.' };
   if (!Array.isArray(raw.solves)) return { ok: false, reason: 'This backup is damaged: it has no list of solves.' };
   const solves = new Map<string, Solve>();
