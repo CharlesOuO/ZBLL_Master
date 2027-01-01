@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { caseById } from '../core/cube/cases';
 import { editTime, formatMs, STATUSES, type Solve, type SolveStatus, type Times } from '../core/solves/solve';
 import { CaseImage } from './CaseImage';
-import { Choice, IconButton, Shortcut } from './Controls';
+import { Choice, IconButton } from './Controls';
 import { Dialog } from './Dialog';
 import { CloseIcon } from './icons';
 
@@ -167,7 +167,7 @@ export function SolveDialog({ solve, saved, decimals, onSave, onStatus, onDelete
           Retry
         </button>
         <button type="button" className="max-sm:px-2 btn text-bad" onClick={onDelete}>
-          Delete{!saved && <Shortcut>Del</Shortcut>}
+          Delete
         </button>
         <button type="button" className="max-sm:px-2 btn-main" onClick={submit}>
           {saved ? 'Save changes' : 'Keep'}
