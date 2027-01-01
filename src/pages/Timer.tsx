@@ -46,8 +46,7 @@ function nextTask(s: TimerSettings, library: Library, drill: Drill | null, solve
   const first = previous === undefined && drill?.first ? caseById(drill.first) : undefined;
   const c = first ?? (drill?.smart ? pickWeighted(pool, smartWeights(pool, mine, profile, Date.now()), last) : pickCase(pool, last));
   if (!c) return null;
-  // Any side, as in a real solve. The chosen viewing angles are only for pictures and algorithms.
-  const angle = Math.floor(Math.random() * 4) as Angle;
+  const angle = s.angles[c.set];
   return { case: c, angle, scramble: scrambleFor(c, angle) };
 }
 
@@ -295,26 +294,25 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
             Solves cannot be saved in this browser. They will be lost when the page closes.
           </p>
         )}
-        {!task ? (
+        {!task && (
           <a href="#algorithms" className="btn-main grid place-items-center">
             Choose cases
           </a>
-        ) : (
-          undo && (
-            <p role="status" className="flex items-center gap-3">
-              {undo.text}
-              <button
-                type="button"
-                className="btn"
-                onClick={() => {
-                  undo.run();
-                  setUndo(null);
-                }}
-              >
-                Undo
-              </button>
-            </p>
-          )
+        )}
+        {undo && (
+          <p role="status" className="flex items-center gap-3">
+            {undo.text}
+            <button
+              type="button"
+              className="btn"
+              onClick={() => {
+                undo.run();
+                setUndo(null);
+              }}
+            >
+              Undo
+            </button>
+          </p>
         )}
         <button
           type="button"

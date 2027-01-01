@@ -8,6 +8,7 @@ import { Choice, IconButton, Slider } from './Controls';
 import { DataSection, type ImportNotice } from './DataSection';
 import { Dialog } from './Dialog';
 import { MicControls } from './MicControls';
+import { ResetSection } from './ResetSection';
 import { CloseIcon, MoonIcon, SunIcon } from './icons';
 
 interface Props {
@@ -105,6 +106,7 @@ export function SettingsPanel({ settings: s, onChange, dark, onDark, knownMs, on
       )}
       <AppSection />
       <DataSection onImported={onImported} />
+      <ResetSection onReset={onImported} />
     </Dialog>
   );
 }

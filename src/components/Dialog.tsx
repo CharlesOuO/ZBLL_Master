@@ -44,6 +44,8 @@ export function Dialog({ label, onClose, dismissable = true, side, onKeyDown, on
       tabIndex={-1}
       aria-label={label}
       onCancel={(e) => {
+        // Also fires for a dialog inside this one, and when a file picker is closed.
+        if (e.target !== e.currentTarget) return;
         e.preventDefault();
         onClose();
       }}

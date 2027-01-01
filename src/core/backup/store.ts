@@ -44,3 +44,18 @@ export async function applyBackup(b: Backup): Promise<void> {
     throw e;
   }
 }
+
+/** Empties the app, as on a first visit. Returns what brings everything back. */
+export async function resetAll(): Promise<() => Promise<void>> {
+  const solves = await readSolves();
+  const stored = Object.values(KEYS).map((key) => [key, localStorage.getItem(key)] as const);
+  // The solves first: if that fails, nothing else was touched.
+  await replaceSolves([]);
+  for (const [key] of stored) localStorage.removeItem(key);
+  return async () => {
+    // Solves made since then stay.
+    const since = await readSolves();
+    await replaceSolves([...solves, ...since.filter((s) => !solves.some((x) => x.id === s.id))]);
+    for (const [key, value] of stored) value === null ? localStorage.removeItem(key) : localStorage.setItem(key, value);
+  };
+}

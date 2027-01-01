@@ -4,7 +4,7 @@ import { mirroredAlgorithms } from '../cube/mirror';
 import { parseAlgorithm } from '../cube/notation';
 import { oppositeCase } from '../cube/opposite';
 import type { Solve } from '../solves/solve';
-import { addCustom, algorithmsOf, averages, checkAlgorithm, createLibrary, isFamiliar, recentTimes, setKnownMs, mainAlgorithm, prefersMirrored, removeCustom, reversedMain, setMain, setPreference, setSelected } from './library';
+import { addCustom, addOwn, algorithmsOf, averages, checkAlgorithm, createLibrary, isFamiliar, recentTimes, setKnownMs, mainAlgorithm, prefersMirrored, removeCustom, reversedMain, setMain, setPreference, setSelected } from './library';
 
 const c = CASES[0];
 const first = c.algorithms[0];
@@ -30,6 +30,16 @@ describe('library', () => {
     expect(setKnownMs(lib, 'OH-left', 4000).profiles['OH-right'].knownMs).toBeUndefined();
     expect(lib.profiles['2H-left'].selected).toContain(c.id);
     expect(lib.profiles['OH-left'].selected).not.toContain(c.id);
+  });
+
+  it('ticks a case in this profile when an algorithm is chosen or typed in', () => {
+    for (const lib of [setMain(createLibrary(null), 'OH-left', c, c.algorithms[1]), addOwn(createLibrary(null), 'OH-left', c, `y ${first}`)]) {
+      expect(lib.profiles['OH-left'].selected).toEqual([c.id]);
+      expect(lib.profiles['2H-left'].selected).toEqual([]);
+      // It can still be unticked, and choosing again does not tick it twice.
+      expect(setSelected(lib, 'OH-left', [c], false).profiles['OH-left'].selected).toEqual([]);
+      expect(setMain(lib, 'OH-left', c, first).profiles['OH-left'].selected).toEqual([c.id]);
+    }
   });
 
   it('accepts only new algorithms that solve the case', () => {

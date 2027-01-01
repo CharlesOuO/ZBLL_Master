@@ -62,9 +62,15 @@ export function reversedMain(lib: Library, id: ProfileId, c: ZbllCase): string |
 export const mainAlgorithm = (lib: Library, id: ProfileId, c: ZbllCase) =>
   lib.profiles[id].cases[c.id]?.main ?? reversedMain(lib, id, c) ?? c.algorithms[0];
 
-/** Keeps a reversed algorithm as an own one, so that it stays when the opposite case changes. */
+/**
+ * Choosing an algorithm means the case is being learned, so it is ticked as well.
+ * Keeps a reversed algorithm as an own one, so that it stays when the opposite case changes.
+ */
 export const setMain = (lib: Library, id: ProfileId, c: ZbllCase, main: string): Library =>
-  setPreference(algorithmsOf(lib, c).includes(main) ? lib : addCustom(lib, c.id, main), id, c.id, { main });
+  setPreference(setSelected(algorithmsOf(lib, c).includes(main) ? lib : addCustom(lib, c.id, main), id, [c], true), id, c.id, { main });
+
+/** Adds an algorithm the user typed in for `c` and ticks the case. */
+export const addOwn = (lib: Library, id: ProfileId, c: ZbllCase, text: string): Library => setSelected(addCustom(lib, c.id, text), id, [c], true);
 
 /** Familiarity looks at this many latest valid solves of a case, and needs at least a few. */
 export const FAMILIAR_WINDOW = 5;

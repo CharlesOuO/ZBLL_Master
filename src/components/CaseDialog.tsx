@@ -5,6 +5,7 @@ import { layersOf, moveCount } from '../core/cube/notation';
 import { oppositeCase, scrambleWith } from '../core/cube/opposite';
 import {
   addCustom,
+  addOwn,
   algorithmsOf,
   averages,
   checkAlgorithm,
@@ -74,7 +75,7 @@ export function CaseDialog({ case: c, angle, library, profile, mirroredFirst, re
   const add = () => {
     const result = checkAlgorithm(library, c, input);
     if (!result.ok) return setMessage({ text: result.reason, bad: true });
-    onChange((lib) => addCustom(lib, c.id, result.text));
+    onChange((lib) => addOwn(lib, profile, c, result.text));
     setInput('');
     setMessage({ text: `Checked and added: ${result.text}` });
   };

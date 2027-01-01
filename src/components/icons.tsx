@@ -36,3 +36,4 @@ export const MicOffIcon = icon(
   </>,
 );
 export const ChevronIcon = icon(<path d="M9 5l7 7-7 7" />);
+export const WarningIcon = icon(<path d="M12 4L2.500 20h19zM12 10v4.500M12 17.300v.01" />);

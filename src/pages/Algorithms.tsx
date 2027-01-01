@@ -136,7 +136,7 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <div>
               <p className="font-medium">{set} viewing angle</p>
-              <p className="text-sm text-mut">For the pictures and algorithms here. Scrambles come from a random side.</p>
+              <p className="text-sm text-mut">For pictures, algorithms and scrambles. Every scramble ends with the case facing this way.</p>
             </div>
             <div role="group" aria-label={`${set} viewing angle`} className="flex gap-2">
               {(set === 'H' ? [0, 1] : [0, 1, 2, 3]).map((a) => (
