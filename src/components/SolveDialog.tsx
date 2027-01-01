@@ -171,17 +171,16 @@ export function SolveDialog({ solve, saved, decimals, onSave, onStatus, onDelete
 
       <div className="grid grid-cols-2 gap-2">
         <button type="button" className="max-sm:px-2 btn" disabled={editing} onClick={() => setEditing(true)}>
-          Edit time{!saved && <Shortcut>E</Shortcut>}
+          Edit time
         </button>
         <button type="button" className="max-sm:px-2 btn" onClick={onRetry}>
-          Retry{!saved && <Shortcut>R</Shortcut>}
+          Retry
         </button>
         <button type="button" className="max-sm:px-2 btn text-bad" onClick={onDelete}>
           Delete{!saved && <Shortcut>Del</Shortcut>}
         </button>
         <button type="button" className="max-sm:px-2 btn-main" onClick={submit}>
           {saved ? 'Save changes' : 'Keep'}
-          {!saved && <Shortcut>Enter</Shortcut>}
         </button>
       </div>
     </Dialog>

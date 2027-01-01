@@ -275,7 +275,6 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
               {(phase.name === 'armed' || phase.name === 'quiet') && (
                 <button type="button" className="btn" onClick={() => go({ name: 'idle' })}>
                   Cancel
-                  <Shortcut>Esc</Shortcut>
                 </button>
               )}
             </div>
@@ -298,7 +297,6 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
                 <div className="flex flex-wrap items-center gap-2">
                   <button type="button" className="btn-main" onClick={() => record('correct')}>
                     Correct
-                    <Shortcut>Enter</Shortcut>
                   </button>
                   <button type="button" className="btn" onClick={() => go({ name: 'idle' })}>
                     Discard
