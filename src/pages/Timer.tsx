@@ -1,13 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { IconButton } from '../components/Controls';
 import type { ImportNotice } from '../components/DataSection';
-import { HistoryIcon, SettingsIcon } from '../components/icons';
+import { MicDialog } from '../components/MicDialog';
+import { HistoryIcon, MicIcon, MicOffIcon, SettingsIcon } from '../components/icons';
 import { Nav } from '../components/Nav';
 import { RecentPanel } from '../components/RecentPanel';
 import { SettingsPanel } from '../components/SettingsPanel';
 import { SolveDialog } from '../components/SolveDialog';
 import { DEFAULT_CONFIG, type DetectorConfig } from '../core/audioDetection/detector';
-import { MIC_ERRORS, type DetectedTurn } from '../core/audioDetection/micEngine';
+import type { DetectedTurn } from '../core/audioDetection/micEngine';
 import { load } from '../core/audioDetection/trials';
 import { microphoneAllowed, useMicrophone } from '../core/audioDetection/useMicrophone';
 import { algorithmFrom, caseById, CASES, pickCase, scrambleFor, type Angle, type ZbllCase } from '../core/cube/cases';
@@ -62,7 +63,7 @@ const SIZES = {
 };
 const RECENT = 30;
 
-type Panel = { name: 'settings' } | { name: 'recent' } | { name: 'result'; solve: Solve } | { name: 'edit'; solve: Solve } | null;
+type Panel = { name: 'settings' } | { name: 'microphone' } | { name: 'recent' } | { name: 'result'; solve: Solve } | { name: 'edit'; solve: Solve } | null;
 
 interface Props {
   dark: boolean;
@@ -102,8 +103,13 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
     setTimer(next);
   }, []);
 
+  /** The microphone dialog listens here. */
+  const listener = useRef<((turn: DetectedTurn) => void) | null>(null);
   const heard = useCallback(
-    (turn: DetectedTurn) => move(turnHeard(live.current, turn.time, offsetMs, ignoreMs)),
+    (turn: DetectedTurn) => {
+      listener.current?.(turn);
+      move(turnHeard(live.current, turn.time, offsetMs, ignoreMs));
+    },
     [move, offsetMs, ignoreMs],
   );
   const mic = useMicrophone(config, offsetMs, heard);
@@ -207,29 +213,20 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
     execution = formatMs(Math.max(0, elapsed - split), d);
   }
 
-  const prompt =
-    !task
-      ? 'No cases selected'
-      : timer.phase === 'idle'
-      ? 'Scramble, then press Space or tap'
+  const prompt = !task
+    ? 'No cases selected'
+    : timer.phase === 'idle'
+      ? ''
       : timer.phase === 'execution'
         ? 'Press or tap to stop'
         : timer.method === 'microphone'
           ? 'Your first turn starts execution'
           : 'Press or tap when you start turning';
 
-  const micLine =
-    settings.split === 'manual'
-      ? 'Manual split'
-      : mic.status === 'ready'
-        ? 'Microphone ready'
-        : mic.status === 'calibrating'
-          ? 'Measuring room noise. Stay quiet for a moment.'
-          : mic.status === 'starting'
-            ? 'Starting microphone'
-            : mic.error
-              ? MIC_ERRORS[mic.error]
-              : 'Microphone is off. Splits are manual.';
+  const micOn = method === 'microphone';
+  const micError = settings.split === 'microphone' && mic.error;
+  const micStarting = mic.status === 'starting' || mic.status === 'calibrating';
+  const micLabel = micOn ? 'Microphone is on' : micStarting ? 'Microphone is starting' : micError ? 'Microphone has a problem' : 'Microphone is off';
 
   return (
     <div className="flex min-h-dvh flex-col">
@@ -265,7 +262,7 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
 
       <button
         type="button"
-        aria-label={prompt}
+        aria-label={prompt || 'Scramble, then press Space or tap'}
         onPointerDown={(e) => {
           if (e.isPrimary && e.button === 0) tap(e.timeStamp);
         }}
@@ -290,10 +287,10 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
             <Part label="Execution" value={execution} bar="bg-exe" dim={timer.phase === 'recognition'} />
           </span>
         </span>
-        <span data-testid="prompt" className="text-center font-medium">{prompt}</span>
+        <span data-testid="prompt" className="min-h-6 text-center font-medium">{prompt}</span>
       </button>
 
-      <footer className={`grid min-h-24 content-center justify-items-center gap-2 px-5 pb-5 text-center short:flex short:min-h-12 short:items-center short:justify-center short:gap-4 short:pb-1 ${running ? 'invisible' : ''}`}>
+      <footer className={`relative grid min-h-20 content-center justify-items-center gap-2 px-18 py-3 text-center short:min-h-12 short:py-1 ${running ? 'invisible' : ''}`}>
         {failed && (
           <p role="alert" className="text-sm text-bad">
             Solves cannot be saved in this browser. They will be lost when the page closes.
@@ -303,32 +300,34 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
           <a href="#algorithms" className="btn-main grid place-items-center">
             Choose cases
           </a>
-        ) : undo ? (
-          <p role="status" className="flex items-center gap-3">
-            {undo.text}
-            <button
-              type="button"
-              className="btn"
-              onClick={() => {
-                undo.run();
-                setUndo(null);
-              }}
-            >
-              Undo
-            </button>
-          </p>
         ) : (
-          <>
-            <p role="status" className={`text-sm ${mic.error ? 'text-bad' : 'text-mut'}`}>
-              {micLine}
-            </p>
-            {settings.split === 'microphone' && mic.status === 'off' && (
-              <button type="button" className="btn" onClick={() => void startMic(device || undefined)}>
-                {mic.error ? 'Try again' : 'Turn on microphone'}
+          undo && (
+            <p role="status" className="flex items-center gap-3">
+              {undo.text}
+              <button
+                type="button"
+                className="btn"
+                onClick={() => {
+                  undo.run();
+                  setUndo(null);
+                }}
+              >
+                Undo
               </button>
-            )}
-          </>
+            </p>
+          )
         )}
+        <button
+          type="button"
+          aria-label={`${micLabel}. Open microphone test`}
+          title={micLabel}
+          onClick={() => setPanel({ name: 'microphone' })}
+          className={`absolute right-4 bottom-3 grid size-11 place-items-center rounded-[10px] hover:bg-soft short:bottom-1 ${
+            micOn ? 'text-exe' : micError ? 'text-bad' : 'text-mut'
+          } ${micStarting ? 'animate-pulse' : ''}`}
+        >
+          {micOn || micStarting ? <MicIcon /> : <MicOffIcon />}
+        </button>
       </footer>
       <Nav current="Timer" hidden={running} />
 
@@ -343,11 +342,32 @@ export function Timer({ dark, onDark, drill, onEndDrill, again, notice, onImport
           offsetMs={offsetMs}
           onOffset={setOffsetMs}
           mic={mic}
+          onMicStart={() => void startMic(device || undefined)}
           onDevice={(id) => {
             setDevice(id);
             void startMic(id);
           }}
           onImported={onImported}
+          onClose={() => setPanel(null)}
+        />
+      )}
+      {panel?.name === 'microphone' && (
+        <MicDialog
+          mic={mic}
+          onStart={() => {
+            if (settings.split === 'manual') change({ split: 'microphone' });
+            void startMic(device || undefined);
+          }}
+          onStop={() => change({ split: 'manual' })}
+          onDevice={(id) => {
+            setDevice(id);
+            void startMic(id);
+          }}
+          config={config}
+          onConfig={setConfig}
+          offsetMs={offsetMs}
+          onOffset={setOffsetMs}
+          listener={listener}
           onClose={() => setPanel(null)}
         />
       )}

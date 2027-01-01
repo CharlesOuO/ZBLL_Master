@@ -22,4 +22,17 @@ export const SunIcon = icon(
   </>,
 );
 export const MoonIcon = icon(<path d="M20 14.500A8.500 8.500 0 0 1 9.500 4a8.500 8.500 0 1 0 10.500 10.500z" />);
+const MIC = (
+  <>
+    <rect x="9" y="2.500" width="6" height="11.500" rx="3" />
+    <path d="M5.500 11.500a6.500 6.500 0 0 0 13 0M12 18v3.500" />
+  </>
+);
+export const MicIcon = icon(MIC);
+export const MicOffIcon = icon(
+  <>
+    {MIC}
+    <path d="M4 3l16 18" />
+  </>,
+);
 export const ChevronIcon = icon(<path d="M9 5l7 7-7 7" />);

@@ -34,11 +34,13 @@ interface SliderProps {
   max: number;
   step?: number;
   unit: string;
+  /** Offers a reset while the value differs from this. */
+  standard?: number;
   onChange: (value: number) => void;
   children: ReactNode;
 }
 
-export function Slider({ id, label, value, min, max, step = 1, unit, onChange, children }: SliderProps) {
+export function Slider({ id, label, value, min, max, step = 1, unit, standard, onChange, children }: SliderProps) {
   return (
     <div className="grid gap-1">
       <label htmlFor={id} className="flex justify-between font-medium">
@@ -62,6 +64,19 @@ export function Slider({ id, label, value, min, max, step = 1, unit, onChange, c
       <p id={`${id}-help`} className="text-sm text-mut">
         {children}
       </p>
+      {standard !== undefined && value !== standard && (
+        <button
+          type="button"
+          className="btn mt-1 justify-self-start"
+          onClick={() => {
+            onChange(standard);
+            // The button disappears, so keep the keyboard at the slider.
+            document.getElementById(id)?.focus();
+          }}
+        >
+          Reset to default
+        </button>
+      )}
     </div>
   );
 }

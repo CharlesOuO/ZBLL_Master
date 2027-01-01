@@ -1,11 +1,11 @@
 import type { DetectorConfig } from '../core/audioDetection/detector';
-import { MIC_ERRORS } from '../core/audioDetection/micEngine';
 import type { useMicrophone } from '../core/audioDetection/useMicrophone';
 import type { TimerSettings } from '../core/settings';
 import { AppSection } from './AppSection';
 import { Choice, IconButton, Slider } from './Controls';
 import { DataSection, type ImportNotice } from './DataSection';
 import { Dialog } from './Dialog';
+import { MicControls } from './MicControls';
 import { CloseIcon, MoonIcon, SunIcon } from './icons';
 
 interface Props {
@@ -18,6 +18,7 @@ interface Props {
   offsetMs: number;
   onOffset: (ms: number) => void;
   mic: ReturnType<typeof useMicrophone>;
+  onMicStart: () => void;
   onDevice: (id: string) => void;
   onImported: (notice: ImportNotice) => void;
   onClose: () => void;
@@ -25,7 +26,7 @@ interface Props {
 
 const same = <T extends string | number>(values: readonly T[]) => values.map((value) => ({ value, text: String(value) }));
 
-export function SettingsPanel({ settings: s, onChange, dark, onDark, config, onConfig, offsetMs, onOffset, mic, onDevice, onImported, onClose }: Props) {
+export function SettingsPanel({ settings: s, onChange, dark, onDark, config, onConfig, offsetMs, onOffset, mic, onMicStart, onDevice, onImported, onClose }: Props) {
   return (
     <Dialog label="Settings" side="left" onClose={onClose}>
       <div className="flex items-center justify-between">
@@ -84,39 +85,11 @@ export function SettingsPanel({ settings: s, onChange, dark, onDark, config, onC
       </Choice>
       {s.split === 'microphone' && (
         <>
-          <div className="grid gap-2">
-            <label htmlFor="device" className="font-medium">
-              Microphone
-            </label>
-            {mic.engine ? (
-              <select id="device" className="field" value={mic.engine.deviceId} onChange={(e) => onDevice(e.target.value)}>
-                {!mic.devices.some((d) => d.deviceId === mic.engine!.deviceId) && <option value={mic.engine.deviceId}>{mic.engine.label}</option>}
-                {mic.devices.map((d, i) => (
-                  <option key={d.deviceId} value={d.deviceId}>
-                    {d.label || `Microphone ${i + 1}`}
-                  </option>
-                ))}
-              </select>
-            ) : (
-              <button id="device" type="button" className="btn" disabled={mic.status === 'starting'} onClick={() => void mic.start()}>
-                Turn on microphone
-              </button>
-            )}
-            {mic.error && (
-              <p role="alert" className="text-sm text-bad">
-                {MIC_ERRORS[mic.error]}
-              </p>
-            )}
-            {mic.engine && (
-              <button type="button" className="btn" disabled={mic.status !== 'ready'} onClick={mic.calibrate}>
-                {mic.status === 'calibrating' ? 'Measuring room noise' : 'Recalibrate'}
-              </button>
-            )}
-          </div>
+          <MicControls mic={mic} onStart={onMicStart} onDevice={onDevice} />
           <Slider id="sensitivity" label="Sensitivity" value={config.sensitivity} min={0} max={100} unit="" onChange={(sensitivity) => onConfig({ ...config, sensitivity })}>
             Raise it if quiet turns are missed.
           </Slider>
-          <Slider id="offset" label="Timing offset" value={offsetMs} min={-100} max={100} unit=" ms" onChange={onOffset}>
+          <Slider id="offset" label="Timing offset" value={offsetMs} min={-100} max={100} unit=" ms" standard={0} onChange={onOffset}>
             Negative moves the first turn earlier. The total time does not change.
           </Slider>
           <a href="#microphone" className="font-medium text-rec underline underline-offset-4">

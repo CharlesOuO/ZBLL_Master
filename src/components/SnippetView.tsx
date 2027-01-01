@@ -43,7 +43,8 @@ export function SnippetView({ snippet, detectedFrame, markedFrame, onMark }: Pro
             for (const v of samples) peak = Math.max(peak, Math.abs(v));
             g.strokeStyle = color('mut');
             g.beginPath();
-            samples.forEach((v, i) => g.lineTo((i / samples.length) * w, h / 2 - (v / peak) * (h / 2 - 20)));
+            // The square root lifts quiet sounds, so that a soft start can be seen next to a loud turn.
+            samples.forEach((v, i) => g.lineTo((i / samples.length) * w, h / 2 - Math.sign(v) * Math.sqrt(Math.abs(v) / peak) * (h / 2 - 20)));
             g.stroke();
             const line = (frame: number, c: string, text: string, y: number) => {
               const x = ((frame - startFrame) / samples.length) * w;

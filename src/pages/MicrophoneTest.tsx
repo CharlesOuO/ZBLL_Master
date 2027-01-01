@@ -366,7 +366,7 @@ export function MicrophoneTest({ dark, onDark }: { dark: boolean; onDark: (dark:
           >
             Raise it if voices or table bumps trigger it.
           </Slider>
-          <Slider id="offset" label="Timing offset" value={offsetMs} min={-100} max={100} unit=" ms" onChange={setOffsetMs}>
+          <Slider id="offset" label="Timing offset" value={offsetMs} min={-100} max={100} unit=" ms" standard={0} onChange={setOffsetMs}>
             Negative moves the detected turn earlier, positive moves it later.
           </Slider>
           <Slider id="ignore" label="Ignore after start" value={ignoreMs} min={0} max={500} step={10} unit=" ms" onChange={setIgnoreMs}>

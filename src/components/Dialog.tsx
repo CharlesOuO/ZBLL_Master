@@ -7,6 +7,7 @@ interface Props {
   dismissable?: boolean;
   side?: 'left' | 'right';
   onKeyDown?: (e: KeyboardEvent) => void;
+  onKeyUp?: (e: KeyboardEvent) => void;
   children: ReactNode;
 }
 
@@ -17,7 +18,7 @@ const PLACE = {
 };
 
 /** Native modal dialog, so focus stays inside and returns afterwards. */
-export function Dialog({ label, onClose, dismissable = true, side, onKeyDown, children }: Props) {
+export function Dialog({ label, onClose, dismissable = true, side, onKeyDown, onKeyUp, children }: Props) {
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current!;
@@ -41,6 +42,7 @@ export function Dialog({ label, onClose, dismissable = true, side, onKeyDown, ch
         if (e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom) onClose();
       }}
       onKeyDown={onKeyDown}
+      onKeyUp={onKeyUp}
       className={`max-w-none overflow-auto bg-bg text-ink outline-none backdrop:bg-[rgb(10_12_15/0.55)] [scrollbar-width:thin] ${PLACE[side ?? 'center']}`}
     >
       <div className="grid gap-5 p-6">{children}</div>
