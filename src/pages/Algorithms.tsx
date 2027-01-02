@@ -9,14 +9,28 @@ import { averages, isFamiliar, prefersMirrored, profileId, recentTimes, setSelec
 import { useLibrary } from '../core/library/useLibrary';
 import { KEYS, loadTimerSettings, useStored } from '../core/settings';
 import { useSolves } from '../core/solves/useSolves';
+import type { Drill } from './Timer';
 
-export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
+export function Algorithms({ onDrill }: { onDrill: (drill: Drill) => void }) {
   const [settings, setSettings] = useStored(KEYS.timer, loadTimerSettings);
   const [library, setLibrary] = useLibrary();
   const { solves } = useSolves();
   const [set, setSet] = useState<SetName | 'All'>('U');
   const [group, setGroup] = useState(() => groupsOf('U')[0]);
   const [open, setOpen] = useState<ZbllCase | null>(null);
+
+  /** Ids of cases chosen to drill. Null while not choosing. */
+  const [picked, setPicked] = useState<ReadonlySet<string> | null>(null);
+  const pick = (cases: readonly ZbllCase[], on: boolean) => {
+    const next = new Set(picked);
+    for (const c of cases) on ? next.add(c.id) : next.delete(c.id);
+    setPicked(next);
+  };
+  const drill = (cases: readonly ZbllCase[], name: string) => onDrill({ name, ids: cases.map((c) => c.id) });
+  const drillPicked = () => {
+    const cases = CASES.filter((c) => picked!.has(c.id));
+    drill(cases, cases.length === 1 ? cases[0].name : `${cases.length} picked cases`);
+  };
 
   const { mode, hand } = settings;
   const id = profileId(mode, hand);
@@ -29,12 +43,26 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
   const known = inSet.filter((c) => selected.has(c.id));
   const familiarCount = known.filter(familiar).length;
 
-  const selectAll = (cases: readonly ZbllCase[], name: string) => {
+  /** For a whole set or group: drill and tick it, or pick it while picking. */
+  const actions = (cases: readonly ZbllCase[], name: string, drillName: string) => {
+    if (picked) {
+      const all = cases.every((c) => picked.has(c.id));
+      return (
+        <button type="button" className="btn" onClick={() => pick(cases, !all)}>
+          {all ? 'Unpick' : 'Pick'} all {name}
+        </button>
+      );
+    }
     const all = count(cases) === cases.length;
     return (
-      <button type="button" className="btn" onClick={() => setLibrary((lib) => setSelected(lib, id, cases, !all))}>
-        {all ? 'Clear' : 'Select'} all {name}
-      </button>
+      <div className="flex gap-2">
+        <button type="button" className="btn" onClick={() => drill(cases, drillName)}>
+          Drill {name}
+        </button>
+        <button type="button" className="btn" onClick={() => setLibrary((lib) => setSelected(lib, id, cases, !all))}>
+          {all ? 'Clear' : 'Select'} all {name}
+        </button>
+      </div>
     );
   };
 
@@ -49,14 +77,27 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
             {all ? g : `${of} ${g}`}: {count(inGroup)} of {inGroup.length} known
           </Heading>
           <div className="flex flex-wrap gap-2">
-            {!all && selectAll(inSet, of)}
-            {selectAll(inGroup, all ? `${of} ${g}` : g)}
+            {!all && actions(inSet, of, of)}
+            {actions(inGroup, all ? `${of} ${g}` : g, `${of} ${g}`)}
           </div>
         </div>
         <ul className="grid grid-cols-3 gap-x-5 gap-y-5 pt-2.5 sm:grid-cols-4 md:grid-cols-6 lg:gap-x-7 lg:gap-y-7">
           {inGroup.map((c) => {
             const on = selected.has(c.id);
             const state = on ? familiarityText(familiar(c)) : 'Not known';
+            if (picked) {
+              const chosen = picked.has(c.id);
+              return (
+                <li key={c.id} className="relative">
+                  <button type="button" aria-label={`Pick ${c.name}`} aria-pressed={chosen} onClick={() => pick([c], !chosen)} className="grid w-full gap-1.5 rounded-xl pb-1">
+                    <span className={`block rounded-[10px] [&>svg]:h-auto [&>svg]:w-full ${chosen ? 'outline-4 outline-offset-2 outline-rec' : 'opacity-60 hover:opacity-100'}`}>
+                      <CaseImage case={c} angle={settings.angles[c.set]} size={120} />
+                    </span>
+                    <span className={`pt-0.5 text-center tabular-nums ${chosen ? 'font-medium' : 'text-mut'}`}>#{String(c.number).padStart(2, '0')}</span>
+                  </button>
+                </li>
+              );
+            }
             return (
               <li key={c.id} className="relative">
                 <button type="button" aria-label={`Open ${c.name}${on ? `, ${state}` : ''}`} onClick={() => setOpen(c)} className="group grid w-full gap-1.5 rounded-xl pb-1">
@@ -132,7 +173,16 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
           {set !== 'All' && <Choice label="Group" hideLabel options={groupsOf(set).map((value) => ({ value, text: value }))} isOn={(g) => g === group} onPick={setGroup} />}
         </div>
 
-        {set !== 'All' && (
+        {!picked && (
+          <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+            <button type="button" className="btn" onClick={() => setPicked(new Set())}>
+              Pick cases to drill
+            </button>
+            <p className="text-sm text-mut">Practise only some cases for now. Your ticks stay as they are.</p>
+          </div>
+        )}
+
+        {set !== 'All' && !picked && (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             <div>
               <p className="font-medium">{set} viewing angle</p>
@@ -167,7 +217,7 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
                         {count(cases)} of {cases.length} known
                       </span>
                     </h2>
-                    {selectAll(cases, x)}
+                    {actions(cases, x, x)}
                   </div>
                   {groupsOf(x).map((g) => groupSection(x, g))}
                 </section>
@@ -175,7 +225,25 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
             })
           : groupSection(set, group)}
       </main>
-      <Nav current="Algorithms" />
+      {picked ? (
+        <div role="group" aria-label="Picked cases" className="sticky bottom-0 z-10 border-t border-line bg-bg pb-[env(safe-area-inset-bottom)]">
+          <div className="mx-auto flex max-w-[1000px] flex-wrap items-center justify-between gap-x-4 gap-y-2 px-5 py-3">
+            <p role="status" className="font-medium">
+              {picked.size ? `${picked.size} picked` : 'Tap the cases you want to practise'}
+            </p>
+            <div className="flex gap-2">
+              <button type="button" className="btn" onClick={() => setPicked(null)}>
+                Cancel
+              </button>
+              <button type="button" className="btn-main" disabled={!picked.size} onClick={drillPicked}>
+                {picked.size === 1 ? 'Drill 1 case' : `Drill ${picked.size} cases`}
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <Nav current="Algorithms" />
+      )}
 
       {open && (
         <CaseDialog
@@ -190,7 +258,7 @@ export function Algorithms({ onDrill }: { onDrill: (c: ZbllCase) => void }) {
           decimals={settings.decimals}
           onChange={setLibrary}
           onOpen={setOpen}
-          onDrill={() => onDrill(open)}
+          onDrill={() => drill([open], open.name)}
           onClose={() => setOpen(null)}
         />
       )}

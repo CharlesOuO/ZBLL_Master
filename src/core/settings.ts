@@ -12,6 +12,7 @@ export const KEYS = {
   device: 'zbll.mic.device',
   trials: 'zbll.mic.trials',
   library: 'zbll.library',
+  drill: 'zbll.drill',
 };
 
 export interface TimerSettings {
